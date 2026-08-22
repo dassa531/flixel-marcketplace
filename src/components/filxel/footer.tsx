@@ -30,12 +30,11 @@ export default function Footer() {
 
   const handleLink = (action: string) => {
     if (action === 'sell') {
-      if (!currentUser) {
-        setAuthOpen(true);
-      } else if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (currentUser && (currentUser.role === 'vendor' || currentUser.role === 'admin')) {
         setView('vendor-dashboard');
       } else {
-        setVendorAppOpen(true);
+        setView('start-selling');
       }
       return;
     }

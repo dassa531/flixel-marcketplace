@@ -120,3 +120,32 @@ Stage Summary:
 - Three-tier pricing cards with feature lists + full comparison table
 - Rating distribution sidebar with review list
 - Zero lint errors, zero runtime errors
+
+---
+Task ID: 5
+Agent: Main Coordinator
+Task: Build high-converting "Start Selling" vendor onboarding landing page
+
+Work Log:
+- Added 'start-selling' to AppView type union
+- Generated AI hero image (start-selling-hero.png) showing dashboard mockup
+- Created start-selling-view.tsx with 6 major sections:
+  1. Hero: dark gradient bg, headline, dual CTAs, trust stats (2,000+ creators, $2.4M+ paid, 120+ countries), animated sales notifications
+  2. Feature Grid: 4 cards (0% Listing Fees, Global Buyer Base, Instant Payouts, PLR/MRR Support) with gradient icons and hover lift effects
+  3. Interactive Earnings Calculator: dual sliders (price $10-$100, sales 10-500), 10% commission formula, animated results card showing net earnings
+  4. 3-Step Timeline: Apply → Upload → Payouts with numbered circles and connector line
+  5. QA Banner: Creator Verification & Quality Assurance section with Shield badge
+  6. Application Form: glassmorphism card with Full Name, Email, Country (19 options), Niche (9 options), Portfolio URL, Sample URL, Description fields + loading/success states
+- Updated page.tsx to render StartSellingView
+- Updated header.tsx: "Sell on Filxel" now navigates to start-selling view (vendors go to dashboard)
+- Updated hero.tsx: "Start Selling" button navigates to start-selling view
+- Updated footer.tsx: "Become a Vendor" navigates to start-selling view
+- Removed unused setAuthOpen/setVendorAppOpen imports from hero and footer
+- All navigation verified via agent-browser: header button, hero button, footer link, back navigation
+
+Stage Summary:
+- Full high-converting vendor onboarding landing page with 6 sections
+- Interactive earnings calculator with real-time $ calculations
+- Glassmorphism application form connected to /api/vendor-application
+- All 3 entry points (header, hero, footer) route to start-selling view
+- Zero lint errors, zero console errors

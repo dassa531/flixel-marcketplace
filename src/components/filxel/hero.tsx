@@ -27,18 +27,15 @@ const stats = [
 ];
 
 export default function Hero() {
-  const { setView, setAuthOpen, currentUser } = useAppStore();
+  const { setView, currentUser } = useAppStore();
   const imgSrc = '/hero-banner.png';
 
   const handleStartSelling = () => {
-    if (!currentUser) {
-      setAuthOpen(true);
-      return;
-    }
-    if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (currentUser && (currentUser.role === 'vendor' || currentUser.role === 'admin')) {
       setView('vendor-dashboard');
     } else {
-      useAppStore.getState().setVendorAppOpen(true);
+      setView('start-selling');
     }
   };
 

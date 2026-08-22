@@ -51,16 +51,11 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSellClick = () => {
-    if (!currentUser) {
-      setAuthOpen(true);
-      return;
-    }
-    if (currentUser.role === 'vendor' || currentUser.role === 'admin') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (currentUser && (currentUser.role === 'vendor' || currentUser.role === 'admin')) {
       setView('vendor-dashboard');
-    } else if (currentUser.vendorStatus === 'none') {
-      useAppStore.getState().setVendorAppOpen(true);
     } else {
-      setView('vendor-dashboard');
+      setView('start-selling');
     }
   };
 

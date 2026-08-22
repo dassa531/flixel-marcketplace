@@ -6,6 +6,7 @@ import Header from '@/components/filxel/header';
 import Hero from '@/components/filxel/hero';
 import MarketplaceView from '@/components/filxel/marketplace-view';
 import ProductDetailView from '@/components/filxel/product-detail-view';
+import StartSellingView from '@/components/filxel/start-selling-view';
 import CheckoutModal from '@/components/filxel/checkout-modal';
 import AuthModal from '@/components/filxel/auth-modal';
 import VendorApplicationModal from '@/components/filxel/vendor-application-modal';
@@ -44,6 +45,17 @@ export default function HomePage() {
               transition={{ duration: 0.3 }}
             >
               <ProductDetailView />
+            </motion.div>
+          )}
+          {view === 'start-selling' && (
+            <motion.div
+              key="start-selling"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <StartSellingView />
             </motion.div>
           )}
           {view === 'vendor-dashboard' && (
