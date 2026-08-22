@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  fullName     String   @default("")
+  role         String   @default("buyer")
+  vendorStatus String   @default("none")
+  country      String   @default("")
+  avatar       String   @default("")
+  bio          String   @default("")
+  portfolioUrl String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  products            Product[]            @relation("VendorProducts")
+  ordersAsBuyer       Order[]              @relation("BuyerOrders")
+  ordersAsVendor      Order[]              @relation("VendorOrders")
+  reviews             Review[]
+  vendorApplications  VendorApplication[]
+}
+
+model Category {
+  id       String   @id @default(cuid())
+  name     String
+  slug     String   @unique
+  icon     String   @default("")
+  order    Int      @default(0)
+  isActive Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  products Product[]
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  vendorId        String
+  categoryId      String
+  title           String
+  slug            String
+  description     String   @default("")
+  priceBasic      Float    @default(0)
+  priceStandard   Float    @default(0)
+  pricePremium    Float    @default(0)
+  previewVideoUrl String   @default("")
+  previewImages   String   @default("[]")
+  downloadAssetUrl String   @default("")
+  status          String   @default("draft")
+  isFeatured      Boolean  @default(false)
+  salesCount      Int      @default(0)
+  tags            String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vendor    Profile  @relation(fields: [vendorId], references: [id], name: "VendorProducts")
+  category  Category @relation(fields: [categoryId], references: [id])
+  orders    Order[]
+  reviews   Review[]
+}
+
+model Order {
+  id                 String   @id @default(cuid())
+  buyerId            String
+  productId          String
+  vendorId           String
+  selectedTier       String   @default("basic")
+  amount             Float
+  platformCommission Float    @default(0)
+  vendorEarnings     Float    @default(0)
+  paymentMethod      String   @default("paypal")
+  paymentStatus      String   @default("pending")
+  transactionId      String   @default("")
+  downloadToken      String   @default("")
+  createdAt          DateTime @default(now())
+
+  buyer   Profile @relation(fields: [buyerId], references: [id], name: "BuyerOrders")
+  product Product @relation(fields: [productId], references: [id])
+  vendor  Profile @relation(fields: [vendorId], references: [id], name: "VendorOrders")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  buyerId   String
+  rating    Int
+  comment   String   @default("")
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+  buyer   Profile @relation(fields: [buyerId], references: [id])
+}
+
+model VendorApplication {
+  id           String    @id @default(cuid())
+  profileId    String
+  portfolioUrl String    @default("")
+  sampleFiles  String    @default("[]")
+  description  String    @default("")
+  status       String    @default("pending")
+  adminNote    String    @default("")
+  createdAt    DateTime  @default(now())
+  reviewedAt   DateTime?
+
+  profile Profile @relation(fields: [profileId], references: [id])
+}
