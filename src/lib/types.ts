@@ -4,9 +4,9 @@ export type ProductStatus = 'draft' | 'pending_approval' | 'active' | 'suspended
 export type PaymentMethod = 'paypal' | 'crypto';
 export type PaymentStatus = 'pending' | 'completed' | 'failed';
 export type TierSelection = 'basic' | 'standard' | 'premium';
-export type AppView = 'marketplace' | 'product-detail' | 'start-selling' | 'vendor-dashboard' | 'admin-panel';
+export type AppView = 'marketplace' | 'product-detail' | 'start-selling' | 'seller-onboarding' | 'seller-create-product' | 'vendor-dashboard' | 'admin-panel';
 export type VendorTab = 'products' | 'analytics' | 'orders';
-export type AdminTab = 'applications' | 'products' | 'payouts' | 'analytics';
+export type AdminTab = 'applications' | 'store-approvals' | 'products' | 'payouts' | 'analytics';
 
 export interface Profile {
   id: string;
@@ -111,6 +111,26 @@ export interface VendorStats {
   pendingPayout: number;
   commissionDeductions: number;
   monthlyRevenue: { month: string; revenue: number }[];
+}
+
+export interface Store {
+  id: string;
+  profileId: string;
+  storeName: string;
+  storeSlug: string;
+  tagline: string;
+  bio: string;
+  avatarUrl: string;
+  bannerUrl: string;
+  portfolioSamples: string;
+  status: string;
+  adminNote: string;
+  createdAt: string;
+  updatedAt: string;
+  reviewedAt: string | null;
+  profile?: Profile;
+  products?: Product[];
+  _count?: { products: number };
 }
 
 export interface AdminStats {

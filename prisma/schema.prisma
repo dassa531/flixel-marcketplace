@@ -25,6 +25,7 @@ model Profile {
   ordersAsVendor      Order[]              @relation("VendorOrders")
   reviews             Review[]
   vendorApplications  VendorApplication[]
+  store               Store?
 }
 
 model Category {
@@ -42,6 +43,7 @@ model Category {
 model Product {
   id              String   @id @default(cuid())
   vendorId        String
+  storeId         String   @default("")
   categoryId      String
   title           String
   slug            String
@@ -60,6 +62,7 @@ model Product {
   updatedAt       DateTime @updatedAt
 
   vendor    Profile  @relation(fields: [vendorId], references: [id], name: "VendorProducts")
+  store     Store?   @relation(fields: [storeId], references: [id])
   category  Category @relation(fields: [categoryId], references: [id])
   orders    Order[]
   reviews   Review[]
@@ -109,4 +112,24 @@ model VendorApplication {
   reviewedAt   DateTime?
 
   profile Profile @relation(fields: [profileId], references: [id])
+}
+
+model Store {
+  id              String   @id @default(cuid())
+  profileId       String   @unique
+  storeName       String
+  storeSlug       String   @unique
+  tagline         String   @default("")
+  bio             String   @default("")
+  avatarUrl       String   @default("")
+  bannerUrl       String   @default("")
+  portfolioSamples String   @default("[]")
+  status          String   @default("draft")
+  adminNote       String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  reviewedAt      DateTime?
+
+  profile  Profile  @relation(fields: [profileId], references: [id])
+  products Product[]
 }
