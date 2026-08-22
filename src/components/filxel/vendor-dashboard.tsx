@@ -161,7 +161,7 @@ export default function VendorDashboard() {
             <p className="text-sm text-muted-foreground">Manage your products and track performance</p>
           </div>
         </div>
-        <Button className="gap-2" onClick={() => setAddProductOpen(true)}>
+        <Button className="gap-2" onClick={() => setView('seller-create-product')}>
           <Plus className="h-4 w-4" />
           Add New Product
         </Button>

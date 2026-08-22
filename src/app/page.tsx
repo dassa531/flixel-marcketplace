@@ -14,6 +14,7 @@ import VendorDashboard from '@/components/filxel/vendor-dashboard';
 import AdminPanel from '@/components/filxel/admin-panel';
 import Footer from '@/components/filxel/footer';
 import DownloadModal from '@/components/filxel/download-modal';
+import CreateProductWizard from '@/components/filxel/create-product-wizard';
 
 export default function HomePage() {
   const { view } = useAppStore();
@@ -80,6 +81,17 @@ export default function HomePage() {
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <AdminPanel />
+            </motion.div>
+          )}
+          {(view === 'seller-create-product' || view === 'seller-onboarding') && (
+            <motion.div
+              key="create-product"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <CreateProductWizard />
             </motion.div>
           )}
         </AnimatePresence>
