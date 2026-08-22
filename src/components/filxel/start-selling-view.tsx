@@ -55,7 +55,7 @@ const FEATURES = [
     icon: Globe2,
     title: 'Global Buyer Base',
     desc: 'Access buyers across the US, EU, and 120+ countries. Real demand, real revenue.',
-    gradient: 'from-blue-500 to-cyan-500',
+    gradient: 'from-filxel-accent to-filxel-accent/60',
   },
   {
     icon: Banknote,
@@ -222,15 +222,15 @@ function EarningsCalculator() {
           initial={{ scale: 0.95 }}
           animate={{ scale: 1 }}
           transition={{ duration: 0.3 }}
-          className="rounded-2xl bg-gradient-to-br from-[#011B6B] to-[#0541E8] p-8 text-white shadow-xl"
+          className="rounded-2xl bg-gradient-to-br from-filxel-dark to-filxel-primary p-8 text-white shadow-xl"
         >
-          <p className="text-sm font-medium uppercase tracking-wider text-slate-300">
+          <p className="text-sm font-medium uppercase tracking-wider text-white/75">
             Your Estimated Monthly Earnings
           </p>
           <p className="mt-2 text-5xl font-extrabold tracking-tight sm:text-6xl">
             ${netEarnings.toLocaleString()}
           </p>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-white/60">
             ${grossRevenue.toLocaleString()} gross &minus; ${platformFee.toLocaleString()} platform fee
           </p>
         </motion.div>
@@ -242,7 +242,7 @@ function EarningsCalculator() {
             <p className="text-xs text-muted-foreground">Gross Revenue</p>
           </div>
           <div className="rounded-xl border border-border/60 bg-white p-4 text-center shadow-sm">
-            <TrendingUp className="mx-auto mb-2 h-5 w-5 text-blue-500" />
+            <TrendingUp className="mx-auto mb-2 h-5 w-5 text-filxel-accent" />
             <p className="text-lg font-bold">{sales}</p>
             <p className="text-xs text-muted-foreground">Monthly Sales</p>
           </div>
@@ -350,7 +350,7 @@ export default function StartSellingView() {
       {/* ============================================================ */}
       {/*  HERO SECTION                                                 */}
       {/* ============================================================ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#011B6B] via-[#0541E8]/60 to-[#0541E8]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-filxel-dark via-filxel-primary/60 to-filxel-primary">
         {/* Background decorations */}
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-primary/20 blur-[120px]" />
@@ -372,12 +372,12 @@ export default function StartSellingView() {
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
               Turn Your Digital Assets Into{' '}
-              <span className="bg-gradient-to-r from-[#25A6FF] to-[#0541E8] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-filxel-accent to-filxel-primary bg-clip-text text-transparent">
                 High Passive Income
               </span>
             </h1>
 
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-white/75 sm:text-lg">
               Join 2,000+ verified creators earning $5K–$50K/month selling video vaults,
               Canva templates, presets, and bundles on Filxel. Zero listing fees.
               Instant payouts. Global reach.
@@ -386,7 +386,7 @@ export default function StartSellingView() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Button
                 size="lg"
-                className="gap-2 bg-gradient-to-r from-[#0541E8] to-[#25A6FF] text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
+                className="gap-2 bg-gradient-to-r from-filxel-primary to-filxel-accent text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
                 onClick={scrollToForm}
               >
                 Apply as a Verified Creator
@@ -412,7 +412,7 @@ export default function StartSellingView() {
               ].map((stat) => (
                 <div key={stat.label}>
                   <p className="text-xl font-bold text-white sm:text-2xl">{stat.value}</p>
-                  <p className="text-xs text-slate-400">{stat.label}</p>
+                  <p className="text-xs text-white/60">{stat.label}</p>
                 </div>
               ))}
             </div>
@@ -729,7 +729,7 @@ export default function StartSellingView() {
                         <Button
                           type="submit"
                           size="lg"
-                          className="w-full gap-2 bg-gradient-to-r from-[#0541E8] to-[#25A6FF] text-white shadow-lg shadow-primary/20 hover:shadow-xl"
+                          className="w-full gap-2 bg-gradient-to-r from-filxel-primary to-filxel-accent text-white shadow-lg shadow-primary/20 hover:shadow-xl"
                           disabled={loading}
                         >
                           {loading ? (

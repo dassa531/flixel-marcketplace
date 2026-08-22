@@ -53,7 +53,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-auto bg-[#011B6B] text-white">
+    <footer className="mt-auto bg-filxel-dark text-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 md:grid-cols-4">
           {/* Brand Column */}
@@ -64,7 +64,7 @@ export default function Footer() {
                 Filxel
               </span>
             </div>
-            <p className="text-sm leading-relaxed text-slate-400">
+            <p className="text-sm leading-relaxed text-white/60">
               The premier marketplace for exclusive digital assets. Instant delivery,
               verified vendors, premium quality.
             </p>
@@ -72,7 +72,7 @@ export default function Footer() {
 
           {/* Marketplace */}
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-white/75">
               Marketplace
             </h4>
             <ul className="space-y-2">
@@ -80,7 +80,7 @@ export default function Footer() {
                 <li key={link.label}>
                   <button
                     onClick={() => handleLink(link.action)}
-                    className="text-sm text-slate-400 transition-colors hover:text-white"
+                    className="text-sm text-white/60 transition-colors hover:text-white"
                   >
                     {link.label}
                   </button>
@@ -91,7 +91,7 @@ export default function Footer() {
 
           {/* Vendors */}
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-white/75">
               For Vendors
             </h4>
             <ul className="space-y-2">
@@ -99,7 +99,7 @@ export default function Footer() {
                 <li key={link.label}>
                   <button
                     onClick={() => handleLink(link.action)}
-                    className="text-sm text-slate-400 transition-colors hover:text-white"
+                    className="text-sm text-white/60 transition-colors hover:text-white"
                   >
                     {link.label}
                   </button>
@@ -110,13 +110,13 @@ export default function Footer() {
 
           {/* Support */}
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-white/75">
               Support
             </h4>
             <ul className="space-y-2">
               {footerLinks.support.map((link) => (
                 <li key={link.label}>
-                  <span className="cursor-default text-sm text-slate-400">
+                  <span className="cursor-default text-sm text-white/60">
                     {link.label}
                   </span>
                 </li>
@@ -128,8 +128,8 @@ export default function Footer() {
         <Separator className="my-8 bg-white/10" />
 
         <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-          <p className="text-xs text-slate-500">© 2024 Filxel. All rights reserved.</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-white/40">© 2024 Filxel. All rights reserved.</p>
+          <p className="text-xs text-white/40">
             Built with ❤️ for digital creators
           </p>
         </div>

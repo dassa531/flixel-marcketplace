@@ -67,14 +67,14 @@ export default function Hero() {
           className="max-w-4xl text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl md:text-5xl lg:text-6xl"
         >
           The Premier Marketplace for{' '}
-          <span className="bg-gradient-to-r from-accent to-cyan-300 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-filxel-accent to-filxel-accent-light bg-clip-text text-transparent">
             Exclusive Digital Assets
           </span>
         </motion.h1>
 
         <motion.p
           variants={item}
-          className="mt-6 max-w-2xl text-base text-cyan-100/80 sm:text-lg"
+          className="mt-6 max-w-2xl text-base text-filxel-accent/60 sm:text-lg"
         >
           Video Vaults • Creator Bundles • Digital Templates • Instant Download
         </motion.p>

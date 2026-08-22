@@ -41,10 +41,18 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-royal: #0541E8;
-  --color-royal-light: #25A6FF;
-  --color-electric: #25A6FF;
-  --color-royal-dark: #011B6B;
+  /* Filxel brand color tokens */
+  --color-filxel-primary: #0541E8;
+  --color-filxel-primary-light: #3366ED;
+  --color-filxel-dark: #011B6B;
+  --color-filxel-dark-deeper: #010F3D;
+  --color-filxel-accent: #25A6FF;
+  --color-filxel-accent-light: #6BC1FF;
+  --color-filxel-light-bg: #F4F7FC;
+  --color-filxel-card-bg: #FFFFFF;
+  --color-filxel-muted: #5A6E8A;
+  --color-filxel-muted-light: #8EA8C7;
+  --color-filxel-border: #D6DFED;
 }
 
 :root {
@@ -168,6 +176,11 @@
 
 .animated-border {
   animation: border-glow 3s ease-in-out infinite;
+}
+
+/* CTA button gradient - Filxel primary → accent */
+.cta-gradient {
+  background: linear-gradient(135deg, #0541E8, #25A6FF);
 }
 
 /* Shimmer loading effect */

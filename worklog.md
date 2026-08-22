@@ -173,7 +173,42 @@ Work Log:
 - Updated admin-panel.tsx: chart bars #0541E8 and #25A6FF, grid stroke #D6DFED
 - Verified all pages in browser: marketplace, start-selling, product detail — zero console errors
 
+---
+Task ID: 7
+Agent: Main Coordinator
+Task: Brand color system reconfiguration — remove all remaining hardcoded old color references
+
+Work Log:
+- Extended filxel color palette in tailwind.config.ts with semantic variants:
+  - primary-light (#3366ED), dark-deeper (#010F3D), accent-light (#6BC1FF)
+  - accent-glow (rgba), muted (#5A6E8A), muted-light (#8EA8C7), border (#D6DFED)
+- Registered all filxel-* tokens in @theme inline block for Tailwind CSS 4 compatibility
+- Removed redundant old color aliases (royal, royal-light, electric, royal-dark) from @theme inline
+- Added .cta-gradient CSS utility class for primary→accent gradient
+- Replaced in hero.tsx:
+  - `from-accent to-cyan-300` → `from-filxel-accent to-filxel-accent-light`
+  - `text-cyan-100/80` → `text-filxel-accent/60`
+- Replaced in start-selling-view.tsx (11 changes):
+  - `from-blue-500 to-cyan-500` → `from-filxel-accent to-filxel-accent/60`
+  - `text-blue-500` → `text-filxel-accent`
+  - `from-[#011B6B] to-[#0541E8]` → `from-filxel-dark to-filxel-primary`
+  - `from-[#011B6B] via-[#0541E8]/60 to-[#0541E8]` → `from-filxel-dark via-filxel-primary/60 to-filxel-primary`
+  - `from-[#25A6FF] to-[#0541E8]` → `from-filxel-accent to-filxel-primary`
+  - `from-[#0541E8] to-[#25A6FF]` → `from-filxel-primary to-filxel-accent` (2 instances)
+  - `text-slate-300` → `text-white/75` (2 instances on dark bg)
+  - `text-slate-400` → `text-white/60` (2 instances on dark bg)
+- Replaced in footer.tsx (9 changes):
+  - `bg-[#011B6B]` → `bg-filxel-dark`
+  - `text-slate-300` → `text-white/75` (3 heading instances)
+  - `text-slate-400` → `text-white/60` (3 text/links instances)
+  - `text-slate-500` → `text-white/40` (2 copyright instances)
+- Final audit confirmed zero remaining old color references (blue-*, cyan-*, slate-*, indigo-*) across all filxel components
+- ESLint: clean. Dev server: zero errors. Browser: zero console errors.
+- Verified marketplace, start-selling page, hero, and footer via agent-browser screenshots.
+
 Stage Summary:
-- Complete brand color migration from old palette (#1E40AF/#0F172A/#06B6D4) to official Filxel palette (#0541E8/#011B6B/#25A6FF)
-- Available as both CSS variables (automatic via shadcn) and Tailwind utility classes (bg-filxel-primary, text-filxel-accent, bg-filxel-gradient, etc.)
-- Zero lint errors, zero runtime errors, zero console errors
+- All hardcoded color values fully migrated to Filxel brand token system
+- Color system now uses 3 layers: CSS variables (shadcn), @theme inline tokens, tailwind.config filxel palette
+- Dark-section text uses white opacity pattern (white/75, white/60, white/40) for consistency
+- Gradients use filxel-* tokens (from-filxel-dark to-filxel-primary, from-filxel-primary to-filxel-accent)
+- Zero old color references remain in any component file

@@ -53,10 +53,17 @@ const config: Config = {
                         },
                         filxel: {
                                 primary: '#0541E8',
+                                'primary-light': '#3366ED',
                                 dark: '#011B6B',
+                                'dark-deeper': '#010F3D',
                                 accent: '#25A6FF',
+                                'accent-light': '#6BC1FF',
+                                'accent-glow': 'rgba(37, 166, 255, 0.15)',
                                 lightBg: '#F4F7FC',
                                 cardBg: '#FFFFFF',
+                                muted: '#5A6E8A',
+                                'muted-light': '#8EA8C7',
+                                border: '#D6DFED',
                         },
                 },
                 backgroundImage: {

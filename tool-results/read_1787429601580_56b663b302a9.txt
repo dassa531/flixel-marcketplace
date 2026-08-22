@@ -1,0 +1,766 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import { useState, useRef, useEffect, useCallback } from 'react';
+     4→     4→import { motion, useInView, AnimatePresence } from 'framer-motion';
+     5→     5→import { useAppStore } from '@/store/use-app-store';
+     6→     6→import { Button } from '@/components/ui/button';
+     7→     7→import { Badge } from '@/components/ui/badge';
+     8→     8→import { Input } from '@/components/ui/input';
+     9→     9→import { Label } from '@/components/ui/label';
+    10→    10→import { Textarea } from '@/components/ui/textarea';
+    11→    11→import { Slider } from '@/components/ui/slider';
+    12→    12→import {
+    13→    13→  Select,
+    14→    14→  SelectContent,
+    15→    15→  SelectItem,
+    16→    16→  SelectTrigger,
+    17→    17→  SelectValue,
+    18→    18→} from '@/components/ui/select';
+    19→    19→import {
+    20→    20→  DollarSign,
+    21→    21→  Globe2,
+    22→    22→  Zap,
+    23→    23→  Shield,
+    24→    24→  CheckCircle,
+    25→    25→  ArrowRight,
+    26→    26→  Calculator,
+    27→    27→  Upload,
+    28→    28→  Banknote,
+    29→    29→  Star,
+    30→    30→  Loader2,
+    31→    31→  Send,
+    32→    32→  TrendingUp,
+    33→    33→  Users,
+    34→    34→  Package,
+    35→    35→  Clock,
+    36→    36→  AlertCircle,
+    37→    37→  Sparkles,
+    38→    38→  ChevronRight,
+    39→    39→} from 'lucide-react';
+    40→    40→import Image from 'next/image';
+    41→    41→import { toast } from 'sonner';
+    42→    42→
+    43→    43→/* ------------------------------------------------------------------ */
+    44→    44→/*  Constants                                                          */
+    45→    45→/* ------------------------------------------------------------------ */
+    46→    46→
+    47→    47→const FEATURES = [
+    48→    48→  {
+    49→    49→    icon: Zap,
+    50→    50→    title: '0% Listing Fees',
+    51→    51→    desc: 'List unlimited products with zero upfront costs. We only earn when you earn.',
+    52→    52→    gradient: 'from-amber-500 to-orange-500',
+    53→    53→  },
+    54→    54→  {
+    55→    55→    icon: Globe2,
+    56→    56→    title: 'Global Buyer Base',
+    57→    57→    desc: 'Access buyers across the US, EU, and 120+ countries. Real demand, real revenue.',
+    58→    58→    gradient: 'from-blue-500 to-cyan-500',
+    59→    59→  },
+    60→    60→  {
+    61→    61→    icon: Banknote,
+    62→    62→    title: 'Instant & Flexible Payouts',
+    63→    63→    desc: 'Get paid via Payoneer, Wise, Crypto (USDT/BTC), or direct bank transfer.',
+    64→    64→    gradient: 'from-emerald-500 to-teal-500',
+    65→    65→  },
+    66→    66→  {
+    67→    67→    icon: Shield,
+    68→    68→    title: 'Full PLR/MRR Support',
+    69→    69→    desc: 'Sell PLR & MRR licensed products with zero account ban risk. Fully supported.',
+    70→    70→    gradient: 'from-violet-500 to-purple-500',
+    71→    71→  },
+    72→    72→];
+    73→    73→
+    74→    74→const STEPS = [
+    75→    75→  {
+    76→    76→    num: '01',
+    77→    77→    title: 'Apply & Get Verified',
+    78→    78→    desc: 'Submit your portfolio and sample work. Our team reviews within 24-48 hours.',
+    79→    79→    icon: Send,
+    80→    80→  },
+    81→    81→  {
+    82→    82→    num: '02',
+    83→    83→    title: 'Upload Your Assets',
+    84→    84→    desc: 'Drag-and-drop your digital products with 3-tier pricing. Go live instantly.',
+    85→    85→    icon: Upload,
+    86→    86→  },
+    87→    87→  {
+    88→    88→    num: '03',
+    89→    89→    title: 'Receive Payouts',
+    90→    90→    desc: 'Every sale triggers instant delivery to buyers and fast payouts to you.',
+    91→    91→    icon: Banknote,
+    92→    92→  },
+    93→    93→];
+    94→    94→
+    95→    95→const NICHE_OPTIONS = [
+    96→    96→  'Video Vaults / Stock Footage',
+    97→    97→  'Canva Templates',
+    98→    98→  'Photo Presets / LUTs',
+    99→    99→  'Creator Bundles',
+   100→   100→  'Social Media Kits',
+   101→   101→  'Ebooks & Course Materials',
+   102→   102→  'Notion / Productivity Templates',
+   103→   103→  'Audio / Music Assets',
+   104→   104→  'Other',
+   105→   105→];
+   106→   106→
+   107→   107→const COUNTRY_OPTIONS = [
+   108→   108→  'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany',
+   109→   109→  'France', 'Netherlands', 'Sweden', 'India', 'Philippines',
+   110→   110→  'Nigeria', 'South Africa', 'Brazil', 'Mexico', 'Japan',
+   111→   111→  'South Korea', 'Singapore', 'UAE', 'Other',
+   112→   112→];
+   113→   113→
+   114→   114→/* ------------------------------------------------------------------ */
+   115→   115→/*  Sub-components                                                     */
+   116→   116→/* ------------------------------------------------------------------ */
+   117→   117→
+   118→   118→function AnimatedSection({ children, className = '', delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+   119→   119→  const ref = useRef<HTMLDivElement>(null);
+   120→   120→  const inView = useInView(ref, { once: true, margin: '-80px' });
+   121→   121→  return (
+   122→   122→    <motion.div
+   123→   123→      ref={ref}
+   124→   124→      initial={{ opacity: 0, y: 30 }}
+   125→   125→      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+   126→   126→      transition={{ duration: 0.6, delay, ease: 'easeOut' }}
+   127→   127→      className={className}
+   128→   128→    >
+   129→   129→      {children}
+   130→   130→    </motion.div>
+   131→   131→  );
+   132→   132→}
+   133→   133→
+   134→   134→function FeatureCard({ feature, index }: { feature: typeof FEATURES[0]; index: number }) {
+   135→   135→  const ref = useRef<HTMLDivElement>(null);
+   136→   136→  const inView = useInView(ref, { once: true, margin: '-60px' });
+   137→   137→  const IconComp = feature.icon;
+   138→   138→
+   139→   139→  return (
+   140→   140→    <motion.div
+   141→   141→      ref={ref}
+   142→   142→      initial={{ opacity: 0, y: 30 }}
+   143→   143→      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+   144→   144→      transition={{ duration: 0.5, delay: index * 0.1 }}
+   145→   145→      whileHover={{ y: -6, transition: { duration: 0.2 } }}
+   146→   146→      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-xl"
+   147→   147→    >
+   148→   148→      {/* Background glow on hover */}
+   149→   149→      <div className={`absolute -right-8 -top-8 h-32 w-32 rounded-full bg-gradient-to-br ${feature.gradient} opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-15`} />
+   150→   150→
+   151→   151→      <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${feature.gradient} text-white shadow-lg`}>
+   152→   152→        <IconComp className="h-6 w-6" />
+   153→   153→      </div>
+   154→   154→      <h3 className="mb-2 text-lg font-bold text-foreground">{feature.title}</h3>
+   155→   155→      <p className="text-sm leading-relaxed text-muted-foreground">{feature.desc}</p>
+   156→   156→    </motion.div>
+   157→   157→  );
+   158→   158→}
+   159→   159→
+   160→   160→function EarningsCalculator() {
+   161→   161→  const [price, setPrice] = useState(35);
+   162→   162→  const [sales, setSales] = useState(80);
+   163→   163→  const commission = 0.1;
+   164→   164→  const grossRevenue = price * sales;
+   165→   165→  const platformFee = grossRevenue * commission;
+   166→   166→  const netEarnings = grossRevenue - platformFee;
+   167→   167→
+   168→   168→  return (
+   169→   169→    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+   170→   170→      {/* Sliders */}
+   171→   171→      <div className="space-y-8 rounded-2xl border border-border/60 bg-white p-6 shadow-sm">
+   172→   172→        <div>
+   173→   173→          <div className="mb-3 flex items-center justify-between">
+   174→   174→            <Label className="text-sm font-semibold">Average Product Price</Label>
+   175→   175→            <span className="rounded-lg bg-primary/10 px-3 py-1 text-sm font-bold text-primary">${price}</span>
+   176→   176→          </div>
+   177→   177→          <Slider
+   178→   178→            value={[price]}
+   179→   179→            onValueChange={(v) => setPrice(v[0])}
+   180→   180→            min={10}
+   181→   181→            max={100}
+   182→   182→            step={1}
+   183→   183→            className="[&_[role=slider]]:h-5 [&_[role=slider]]:w-5"
+   184→   184→          />
+   185→   185→          <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+   186→   186→            <span>$10</span>
+   187→   187→            <span>$100</span>
+   188→   188→          </div>
+   189→   189→        </div>
+   190→   190→
+   191→   191→        <div>
+   192→   192→          <div className="mb-3 flex items-center justify-between">
+   193→   193→            <Label className="text-sm font-semibold">Estimated Monthly Sales</Label>
+   194→   194→            <span className="rounded-lg bg-accent/10 px-3 py-1 text-sm font-bold text-accent">{sales}</span>
+   195→   195→          </div>
+   196→   196→          <Slider
+   197→   197→            value={[sales]}
+   198→   198→            onValueChange={(v) => setSales(v[0])}
+   199→   199→            min={10}
+   200→   200→            max={500}
+   201→   201→            step={5}
+   202→   202→            className="[&_[role=slider]]:h-5 [&_[role=slider]]:w-5"
+   203→   203→          />
+   204→   204→          <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+   205→   205→            <span>10</span>
+   206→   206→            <span>500</span>
+   207→   207→          </div>
+   208→   208→        </div>
+   209→   209→
+   210→   210→        <div className="rounded-xl bg-muted/50 p-4">
+   211→   211→          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+   212→   212→            <AlertCircle className="h-4 w-4" />
+   213→   213→            Platform commission: 10% per sale
+   214→   214→          </div>
+   215→   215→        </div>
+   216→   216→      </div>
+   217→   217→
+   218→   218→      {/* Results */}
+   219→   219→      <div className="space-y-4">
+   220→   220→        <motion.div
+   221→   221→          key={netEarnings}
+   222→   222→          initial={{ scale: 0.95 }}
+   223→   223→          animate={{ scale: 1 }}
+   224→   224→          transition={{ duration: 0.3 }}
+   225→   225→          className="rounded-2xl bg-gradient-to-br from-[#011B6B] to-[#0541E8] p-8 text-white shadow-xl"
+   226→   226→        >
+   227→   227→          <p className="text-sm font-medium uppercase tracking-wider text-slate-300">
+   228→   228→            Your Estimated Monthly Earnings
+   229→   229→          </p>
+   230→   230→          <p className="mt-2 text-5xl font-extrabold tracking-tight sm:text-6xl">
+   231→   231→            ${netEarnings.toLocaleString()}
+   232→   232→          </p>
+   233→   233→          <p className="mt-2 text-sm text-slate-400">
+   234→   234→            ${grossRevenue.toLocaleString()} gross &minus; ${platformFee.toLocaleString()} platform fee
+   235→   235→          </p>
+   236→   236→        </motion.div>
+   237→   237→
+   238→   238→        <div className="grid grid-cols-3 gap-3">
+   239→   239→          <div className="rounded-xl border border-border/60 bg-white p-4 text-center shadow-sm">
+   240→   240→            <DollarSign className="mx-auto mb-2 h-5 w-5 text-emerald-500" />
+   241→   241→            <p className="text-lg font-bold">${grossRevenue.toLocaleString()}</p>
+   242→   242→            <p className="text-xs text-muted-foreground">Gross Revenue</p>
+   243→   243→          </div>
+   244→   244→          <div className="rounded-xl border border-border/60 bg-white p-4 text-center shadow-sm">
+   245→   245→            <TrendingUp className="mx-auto mb-2 h-5 w-5 text-blue-500" />
+   246→   246→            <p className="text-lg font-bold">{sales}</p>
+   247→   247→            <p className="text-xs text-muted-foreground">Monthly Sales</p>
+   248→   248→          </div>
+   249→   249→          <div className="rounded-xl border border-border/60 bg-white p-4 text-center shadow-sm">
+   250→   250→            <Star className="mx-auto mb-2 h-5 w-5 text-amber-500" />
+   251→   251→            <p className="text-lg font-bold">${price}</p>
+   252→   252→            <p className="text-xs text-muted-foreground">Avg. Price</p>
+   253→   253→          </div>
+   254→   254→        </div>
+   255→   255→      </div>
+   256→   256→    </div>
+   257→   257→  );
+   258→   258→}
+   259→   259→
+   260→   260→function SalesNotification({ name, product, amount, delay }: { name: string; product: string; amount: string; delay: number }) {
+   261→   261→  return (
+   262→   262→    <motion.div
+   263→   263→      initial={{ opacity: 0, x: 30 }}
+   264→   264→      animate={{ opacity: 1, x: 0 }}
+   265→   265→      transition={{ delay, duration: 0.5 }}
+   266→   266→      className="flex items-center gap-3 rounded-xl border border-border/40 bg-white/90 px-4 py-3 shadow-md backdrop-blur-sm"
+   267→   267→    >
+   268→   268→      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+   269→   269→        <CheckCircle className="h-4 w-4" />
+   270→   270→      </div>
+   271→   271→      <div className="min-w-0 flex-1">
+   272→   272→        <p className="truncate text-xs font-semibold">{name}</p>
+   273→   273→        <p className="truncate text-[11px] text-muted-foreground">purchased {product}</p>
+   274→   274→      </div>
+   275→   275→      <span className="shrink-0 text-sm font-bold text-emerald-600">+{amount}</span>
+   276→   276→    </motion.div>
+   277→   277→  );
+   278→   278→}
+   279→   279→
+   280→   280→/* ------------------------------------------------------------------ */
+   281→   281→/*  Main Component                                                     */
+   282→   282→/* ------------------------------------------------------------------ */
+   283→   283→
+   284→   284→export default function StartSellingView() {
+   285→   285→  const { currentUser, setAuthOpen, setView } = useAppStore();
+   286→   286→  const formRef = useRef<HTMLDivElement>(null);
+   287→   287→  const calculatorRef = useRef<HTMLDivElement>(null);
+   288→   288→
+   289→   289→  /* Form State */
+   290→   290→  const [fullName, setFullName] = useState('');
+   291→   291→  const [email, setEmail] = useState('');
+   292→   292→  const [country, setCountry] = useState('');
+   293→   293→  const [niche, setNiche] = useState('');
+   294→   294→  const [portfolioUrl, setPortfolioUrl] = useState('');
+   295→   295→  const [sampleUrl, setSampleUrl] = useState('');
+   296→   296→  const [description, setDescription] = useState('');
+   297→   297→  const [loading, setLoading] = useState(false);
+   298→   298→  const [submitted, setSubmitted] = useState(false);
+   299→   299→  const [error, setError] = useState('');
+   300→   300→
+   301→   301→  /* Scroll helpers */
+   302→   302→  const scrollToForm = useCallback(() => {
+   303→   303→    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+   304→   304→  }, []);
+   305→   305→
+   306→   306→  const scrollToCalculator = useCallback(() => {
+   307→   307→    calculatorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+   308→   308→  }, []);
+   309→   309→
+   310→   310→  /* Submit handler */
+   311→   311→  const handleSubmit = async (e: React.FormEvent) => {
+   312→   312→    e.preventDefault();
+   313→   313→    if (!fullName || !email || !niche || !portfolioUrl || !description) {
+   314→   314→      setError('Please fill in all required fields.');
+   315→   315→      return;
+   316→   316→    }
+   317→   317→    setLoading(true);
+   318→   318→    setError('');
+   319→   319→
+   320→   320→    try {
+   321→   321→      const body: Record<string, string> = {
+   322→   322→        portfolioUrl,
+   323→   323→        description,
+   324→   324→        sampleFiles: JSON.stringify([{ url: sampleUrl, niche }]),
+   325→   325→      };
+   326→   326→      if (currentUser) body.profileId = currentUser.id;
+   327→   327→
+   328→   328→      const res = await fetch('/api/vendor-application', {
+   329→   329→        method: 'POST',
+   330→   330→        headers: { 'Content-Type': 'application/json' },
+   331→   331→        body: JSON.stringify(body),
+   332→   332→      });
+   333→   333→      const data = await res.json();
+   334→   334→      if (!res.ok) throw new Error(data.error || 'Application failed');
+   335→   335→      setSubmitted(true);
+   336→   336→      toast.success('Application submitted! We\'ll review it within 48 hours.');
+   337→   337→    } catch (err: unknown) {
+   338→   338→      setError(err instanceof Error ? err.message : 'Failed to submit application');
+   339→   339→    } finally {
+   340→   340→      setLoading(false);
+   341→   341→    }
+   342→   342→  };
+   343→   343→
+   344→   344→  const scrollToTop = () => {
+   345→   345→    window.scrollTo({ top: 0, behavior: 'smooth' });
+   346→   346→  };
+   347→   347→
+   348→   348→  return (
+   349→   349→    <div className="overflow-hidden">
+   350→   350→      {/* ============================================================ */}
+   351→   351→      {/*  HERO SECTION                                                 */}
+   352→   352→      {/* ============================================================ */}
+   353→   353→      <section className="relative overflow-hidden bg-gradient-to-br from-[#011B6B] via-[#0541E8]/60 to-[#0541E8]">
+   354→   354→        {/* Background decorations */}
+   355→   355→        <div className="absolute inset-0 overflow-hidden">
+   356→   356→          <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-primary/20 blur-[120px]" />
+   357→   357→          <div className="absolute -bottom-40 -right-40 h-[500px] w-[500px] rounded-full bg-accent/20 blur-[120px]" />
+   358→   358→          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDM0djItSDJ2LTJoMzR6bTAgMzB2Mkgydi0yaDM0em0wLTMwdjJIMnYtMmgzNHoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-40" />
+   359→   359→        </div>
+   360→   360→
+   361→   361→        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-24 lg:px-8">
+   362→   362→          {/* Left: Copy */}
+   363→   363→          <motion.div
+   364→   364→            initial={{ opacity: 0, y: 30 }}
+   365→   365→            animate={{ opacity: 1, y: 0 }}
+   366→   366→            transition={{ duration: 0.7 }}
+   367→   367→          >
+   368→   368→            <Badge className="mb-4 border-0 bg-accent/20 text-accent-foreground">
+   369→   369→              <Sparkles className="mr-1.5 h-3 w-3" />
+   370→   370→              Open for Creators Worldwide
+   371→   371→            </Badge>
+   372→   372→
+   373→   373→            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+   374→   374→              Turn Your Digital Assets Into{' '}
+   375→   375→              <span className="bg-gradient-to-r from-[#25A6FF] to-[#0541E8] bg-clip-text text-transparent">
+   376→   376→                High Passive Income
+   377→   377→              </span>
+   378→   378→            </h1>
+   379→   379→
+   380→   380→            <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-300 sm:text-lg">
+   381→   381→              Join 2,000+ verified creators earning $5K–$50K/month selling video vaults,
+   382→   382→              Canva templates, presets, and bundles on Filxel. Zero listing fees.
+   383→   383→              Instant payouts. Global reach.
+   384→   384→            </p>
+   385→   385→
+   386→   386→            <div className="mt-8 flex flex-wrap gap-3">
+   387→   387→              <Button
+   388→   388→                size="lg"
+   389→   389→                className="gap-2 bg-gradient-to-r from-[#0541E8] to-[#25A6FF] text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
+   390→   390→                onClick={scrollToForm}
+   391→   391→              >
+   392→   392→                Apply as a Verified Creator
+   393→   393→                <ArrowRight className="h-4 w-4" />
+   394→   394→              </Button>
+   395→   395→              <Button
+   396→   396→                size="lg"
+   397→   397→                variant="outline"
+   398→   398→                className="gap-2 border-white/20 bg-white/5 text-white backdrop-blur-sm hover:bg-white/10 hover:text-white"
+   399→   399→                onClick={scrollToCalculator}
+   400→   400→              >
+   401→   401→                <Calculator className="h-4 w-4" />
+   402→   402→                Calculate Earnings
+   403→   403→              </Button>
+   404→   404→            </div>
+   405→   405→
+   406→   406→            {/* Trust stats */}
+   407→   407→            <div className="mt-10 flex flex-wrap gap-6">
+   408→   408→              {[
+   409→   409→                { value: '2,000+', label: 'Verified Creators' },
+   410→   410→                { value: '$2.4M+', label: 'Paid to Vendors' },
+   411→   411→                { value: '120+', label: 'Countries' },
+   412→   412→              ].map((stat) => (
+   413→   413→                <div key={stat.label}>
+   414→   414→                  <p className="text-xl font-bold text-white sm:text-2xl">{stat.value}</p>
+   415→   415→                  <p className="text-xs text-slate-400">{stat.label}</p>
+   416→   416→                </div>
+   417→   417→              ))}
+   418→   418→            </div>
+   419→   419→          </motion.div>
+   420→   420→
+   421→   421→          {/* Right: UI Mockup */}
+   422→   422→          <motion.div
+   423→   423→            initial={{ opacity: 0, y: 40, scale: 0.95 }}
+   424→   424→            animate={{ opacity: 1, y: 0, scale: 1 }}
+   425→   425→            transition={{ duration: 0.7, delay: 0.2 }}
+   426→   426→            className="relative hidden lg:block"
+   427→   427→          >
+   428→   428→            <div className="relative rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl backdrop-blur-xl">
+   429→   429→              <Image
+   430→   430→                src="/start-selling-hero.png"
+   431→   431→                alt="Filxel Vendor Dashboard"
+   432→   432→                width={600}
+   433→   433→                height={343}
+   434→   434→                className="rounded-xl"
+   435→   435→              />
+   436→   436→              {/* Floating sales notifications */}
+   437→   437→              <div className="absolute -right-4 top-8 space-y-2">
+   438→   438→                <SalesNotification name="Sarah K." product="Cinematic LUT Pack" amount="$39" delay={0.8} />
+   439→   439→                <SalesNotification name="Marcus T." product="Video Vault Pro" amount="$59" delay={1.6} />
+   440→   440→              </div>
+   441→   441→              <div className="absolute -left-4 bottom-16">
+   442→   442→                <SalesNotification name="Aiko M." product="Canva Mega Bundle" amount="$49" delay={2.4} />
+   443→   443→              </div>
+   444→   444→            </div>
+   445→   445→          </motion.div>
+   446→   446→        </div>
+   447→   447→      </section>
+   448→   448→
+   449→   449→      {/* ============================================================ */}
+   450→   450→      {/*  FEATURES GRID                                                */}
+   451→   451→      {/* ============================================================ */}
+   452→   452→      <section className="bg-background py-20">
+   453→   453→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   454→   454→          <AnimatedSection className="mb-12 text-center">
+   455→   455→            <Badge variant="secondary" className="mb-3">Why Filxel</Badge>
+   456→   456→            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+   457→   457→              Everything You Need to{' '}
+   458→   458→              <span className="gradient-text">Scale Your Sales</span>
+   459→   459→            </h2>
+   460→   460→            <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+   461→   461→              We built the infrastructure so you can focus on creating. No hidden fees, no
+   462→   462→              gatekeeping, no restrictions on PLR/MRR products.
+   463→   463→            </p>
+   464→   464→          </AnimatedSection>
+   465→   465→
+   466→   466→          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+   467→   467→            {FEATURES.map((f, i) => (
+   468→   468→              <FeatureCard key={f.title} feature={f} index={i} />
+   469→   469→            ))}
+   470→   470→          </div>
+   471→   471→        </div>
+   472→   472→      </section>
+   473→   473→
+   474→   474→      {/* ============================================================ */}
+   475→   475→      {/*  INTERACTIVE EARNINGS CALCULATOR                              */}
+   476→   476→      {/* ============================================================ */}
+   477→   477→      <section ref={calculatorRef} className="bg-muted/40 py-20">
+   478→   478→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   479→   479→          <AnimatedSection className="mb-12 text-center">
+   480→   480→            <Badge variant="secondary" className="mb-3">Earnings Calculator</Badge>
+   481→   481→            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+   482→   482→              How Much Could You{' '}
+   483→   483→              <span className="gradient-text">Earn on Filxel?</span>
+   484→   484→            </h2>
+   485→   485→            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+   486→   486→              Drag the sliders to estimate your potential monthly income. Only a 10% platform fee — you keep 90%.
+   487→   487→            </p>
+   488→   488→          </AnimatedSection>
+   489→   489→
+   490→   490→          <AnimatedSection delay={0.15}>
+   491→   491→            <EarningsCalculator />
+   492→   492→          </AnimatedSection>
+   493→   493→        </div>
+   494→   494→      </section>
+   495→   495→
+   496→   496→      {/* ============================================================ */}
+   497→   497→      {/*  3-STEP PROCESS TIMELINE                                      */}
+   498→   498→      {/* ============================================================ */}
+   499→   499→      <section className="bg-background py-20">
+   500→   500→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   501→   501→          <AnimatedSection className="mb-14 text-center">
+   502→   502→            <Badge variant="secondary" className="mb-3">Simple Process</Badge>
+   503→   503→            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+   504→   504→              Start Earning in{' '}
+   505→   505→              <span className="gradient-text">3 Simple Steps</span>
+   506→   506→            </h2>
+   507→   507→          </AnimatedSection>
+   508→   508→
+   509→   509→          <div className="relative grid grid-cols-1 gap-6 md:grid-cols-3">
+   510→   510→            {/* Connector line (desktop) */}
+   511→   511→            <div className="absolute left-0 right-0 top-16 hidden h-0.5 bg-gradient-to-r from-primary/20 via-primary/40 to-accent/20 md:block" />
+   512→   512→
+   513→   513→            {STEPS.map((step, i) => {
+   514→   514→              const IconComp = step.icon;
+   515→   515→              return (
+   516→   516→                <AnimatedSection key={step.num} delay={i * 0.15} className="relative">
+   517→   517→                  <div className="relative rounded-2xl border border-border/60 bg-white p-6 text-center shadow-sm">
+   518→   518→                    {/* Step circle */}
+   519→   519→                    <div className="relative mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-white shadow-lg">
+   520→   520→                      <IconComp className="h-6 w-6" />
+   521→   521→                      <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[10px] font-bold text-primary shadow">
+   522→   522→                        {step.num}
+   523→   523→                      </span>
+   524→   524→                    </div>
+   525→   525→
+   526→   526→                    <h3 className="mb-2 text-lg font-bold">{step.title}</h3>
+   527→   527→                    <p className="text-sm leading-relaxed text-muted-foreground">{step.desc}</p>
+   528→   528→
+   529→   529→                    {i < STEPS.length - 1 && (
+   530→   530→                      <ChevronRight className="mx-auto mt-4 h-5 w-5 text-muted-foreground/40 md:hidden" />
+   531→   531→                    )}
+   532→   532→                  </div>
+   533→   533→                </AnimatedSection>
+   534→   534→              );
+   535→   535→            })}
+   536→   536→          </div>
+   537→   537→        </div>
+   538→   538→      </section>
+   539→   539→
+   540→   540→      {/* ============================================================ */}
+   541→   541→      {/*  VERIFICATION & QA BANNER                                     */}
+   542→   542→      {/* ============================================================ */}
+   543→   543→      <section className="bg-muted/40 py-16">
+   544→   544→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   545→   545→          <AnimatedSection>
+   546→   546→            <div className="flex flex-col items-center gap-6 rounded-2xl border border-primary/10 bg-gradient-to-r from-primary/5 via-white to-accent/5 p-8 text-center shadow-sm sm:flex-row sm:text-left lg:p-10">
+   547→   547→              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-white shadow-lg">
+   548→   548→                <Shield className="h-8 w-8" />
+   549→   549→              </div>
+   550→   550→              <div className="flex-1">
+   551→   551→                <h3 className="text-lg font-bold">Creator Verification & Quality Assurance</h3>
+   552→   552→                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+   553→   553→                  Every vendor goes through a strict review process. We verify portfolios, test sample
+   554→   554→                  quality, and ensure every product meets our premium standards. This protects buyers,
+   555→   555→                  maintains marketplace trust, and elevates your brand as a verified creator.
+   556→   556→                </p>
+   557→   557→              </div>
+   558→   558→              <Badge className="shrink-0 border-0 bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
+   559→   559→                <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
+   560→   560→                Trusted Marketplace
+   561→   561→              </Badge>
+   562→   562→            </div>
+   563→   563→          </AnimatedSection>
+   564→   564→        </div>
+   565→   565→      </section>
+   566→   566→
+   567→   567→      {/* ============================================================ */}
+   568→   568→      {/*  VENDOR APPLICATION FORM                                      */}
+   569→   569→      {/* ============================================================ */}
+   570→   570→      <section ref={formRef} className="bg-background py-20">
+   571→   571→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   572→   572→          <AnimatedSection className="mb-12 text-center">
+   573→   573→            <Badge variant="secondary" className="mb-3">Join Us</Badge>
+   574→   574→            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+   575→   575→              Apply as a{' '}
+   576→   576→              <span className="gradient-text">Verified Creator</span>
+   577→   577→            </h2>
+   578→   578→            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+   579→   579→              Fill out the form below and our team will review your application within 24-48 hours.
+   580→   580→            </p>
+   581→   581→          </AnimatedSection>
+   582→   582→
+   583→   583→          <AnimatedSection delay={0.1}>
+   584→   584→            <div className="mx-auto max-w-2xl">
+   585→   585→              <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-white/70 p-1 shadow-xl backdrop-blur-xl">
+   586→   586→                {/* Glass card inner glow */}
+   587→   587→                <div className="absolute -left-20 -top-20 h-60 w-60 rounded-full bg-primary/5 blur-3xl" />
+   588→   588→                <div className="absolute -bottom-20 -right-20 h-60 w-60 rounded-full bg-accent/5 blur-3xl" />
+   589→   589→
+   590→   590→                <div className="relative rounded-xl bg-white/80 p-6 sm:p-8">
+   591→   591→                  <AnimatePresence mode="wait">
+   592→   592→                    {submitted ? (
+   593→   593→                      <motion.div
+   594→   594→                        key="success"
+   595→   595→                        initial={{ opacity: 0, scale: 0.9 }}
+   596→   596→                        animate={{ opacity: 1, scale: 1 }}
+   597→   597→                        className="flex flex-col items-center gap-4 py-12 text-center"
+   598→   598→                      >
+   599→   599→                        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
+   600→   600→                          <CheckCircle className="h-10 w-10 text-emerald-600" />
+   601→   601→                        </div>
+   602→   602→                        <h3 className="text-2xl font-bold">Application Submitted!</h3>
+   603→   603→                        <p className="max-w-sm text-muted-foreground">
+   604→   604→                          We&apos;ll review your application within 24-48 hours and email you once approved.
+   605→   605→                          Get ready to start earning.
+   606→   606→                        </p>
+   607→   607→                        <Button variant="outline" className="mt-2 gap-2" onClick={scrollToTop}>
+   608→   608→                          Back to Marketplace
+   609→   609→                          <ArrowRight className="h-4 w-4" />
+   610→   610→                        </Button>
+   611→   611→                      </motion.div>
+   612→   612→                    ) : (
+   613→   613→                      <motion.form
+   614→   614→                        key="form"
+   615→   615→                        initial={{ opacity: 0 }}
+   616→   616→                        animate={{ opacity: 1 }}
+   617→   617→                        exit={{ opacity: 0 }}
+   618→   618→                        onSubmit={handleSubmit}
+   619→   619→                        className="space-y-5"
+   620→   620→                      >
+   621→   621→                        {/* Name + Email row */}
+   622→   622→                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+   623→   623→                          <div className="space-y-2">
+   624→   624→                            <Label htmlFor="ss-fullname">Full Name *</Label>
+   625→   625→                            <Input
+   626→   626→                              id="ss-fullname"
+   627→   627→                              placeholder="John Doe"
+   628→   628→                              value={fullName}
+   629→   629→                              onChange={(e) => setFullName(e.target.value)}
+   630→   630→                              required
+   631→   631→                            />
+   632→   632→                          </div>
+   633→   633→                          <div className="space-y-2">
+   634→   634→                            <Label htmlFor="ss-email">Email Address *</Label>
+   635→   635→                            <Input
+   636→   636→                              id="ss-email"
+   637→   637→                              type="email"
+   638→   638→                              placeholder="john@example.com"
+   639→   639→                              value={email}
+   640→   640→                              onChange={(e) => setEmail(e.target.value)}
+   641→   641→                              required
+   642→   642→                            />
+   643→   643→                          </div>
+   644→   644→                        </div>
+   645→   645→
+   646→   646→                        {/* Country + Niche row */}
+   647→   647→                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+   648→   648→                          <div className="space-y-2">
+   649→   649→                            <Label htmlFor="ss-country">Country *</Label>
+   650→   650→                            <Select value={country} onValueChange={setCountry}>
+   651→   651→                              <SelectTrigger id="ss-country">
+   652→   652→                                <SelectValue placeholder="Select country" />
+   653→   653→                              </SelectTrigger>
+   654→   654→                              <SelectContent>
+   655→   655→                                {COUNTRY_OPTIONS.map((c) => (
+   656→   656→                                  <SelectItem key={c} value={c}>{c}</SelectItem>
+   657→   657→                                ))}
+   658→   658→                              </SelectContent>
+   659→   659→                            </Select>
+   660→   660→                          </div>
+   661→   661→                          <div className="space-y-2">
+   662→   662→                            <Label htmlFor="ss-niche">Niche / Category *</Label>
+   663→   663→                            <Select value={niche} onValueChange={setNiche}>
+   664→   664→                              <SelectTrigger id="ss-niche">
+   665→   665→                                <SelectValue placeholder="Select niche" />
+   666→   666→                              </SelectTrigger>
+   667→   667→                              <SelectContent>
+   668→   668→                                {NICHE_OPTIONS.map((n) => (
+   669→   669→                                  <SelectItem key={n} value={n}>{n}</SelectItem>
+   670→   670→                                ))}
+   671→   671→                              </SelectContent>
+   672→   672→                            </Select>
+   673→   673→                          </div>
+   674→   674→                        </div>
+   675→   675→
+   676→   676→                        {/* Portfolio URL */}
+   677→   677→                        <div className="space-y-2">
+   678→   678→                          <Label htmlFor="ss-portfolio">Portfolio / Social Link *</Label>
+   679→   679→                          <Input
+   680→   680→                            id="ss-portfolio"
+   681→   681→                            type="url"
+   682→   682→                            placeholder="https://your-portfolio.com or social media link"
+   683→   683→                            value={portfolioUrl}
+   684→   684→                            onChange={(e) => setPortfolioUrl(e.target.value)}
+   685→   685→                            required
+   686→   686→                          />
+   687→   687→                        </div>
+   688→   688→
+   689→   689→                        {/* Sample File URL */}
+   690→   690→                        <div className="space-y-2">
+   691→   691→                          <Label htmlFor="ss-sample">Sample Work URL</Label>
+   692→   692→                          <Input
+   693→   693→                            id="ss-sample"
+   694→   694→                            type="url"
+   695→   695→                            placeholder="https://drive.google.com/your-sample-work"
+   696→   696→                            value={sampleUrl}
+   697→   697→                            onChange={(e) => setSampleUrl(e.target.value)}
+   698→   698→                          />
+   699→   699→                          <p className="text-xs text-muted-foreground">
+   700→   700→                            Link to a Google Drive folder, Dropbox, or any URL showcasing your best work
+   701→   701→                          </p>
+   702→   702→                        </div>
+   703→   703→
+   704→   704→                        {/* Description */}
+   705→   705→                        <div className="space-y-2">
+   706→   706→                          <Label htmlFor="ss-desc">Tell Us About Your Work *</Label>
+   707→   707→                          <Textarea
+   708→   708→                            id="ss-desc"
+   709→   709→                            placeholder="Describe the digital assets you create, your experience, and what makes your products unique..."
+   710→   710→                            value={description}
+   711→   711→                            onChange={(e) => setDescription(e.target.value)}
+   712→   712→                            rows={4}
+   713→   713→                            required
+   714→   714→                          />
+   715→   715→                        </div>
+   716→   716→
+   717→   717→                        {/* Error */}
+   718→   718→                        {error && (
+   719→   719→                          <motion.p
+   720→   720→                            initial={{ opacity: 0 }}
+   721→   721→                            animate={{ opacity: 1 }}
+   722→   722→                            className="rounded-lg bg-destructive/10 p-3 text-center text-sm text-destructive"
+   723→   723→                          >
+   724→   724→                            {error}
+   725→   725→                          </motion.p>
+   726→   726→                        )}
+   727→   727→
+   728→   728→                        {/* Submit */}
+   729→   729→                        <Button
+   730→   730→                          type="submit"
+   731→   731→                          size="lg"
+   732→   732→                          className="w-full gap-2 bg-gradient-to-r from-[#0541E8] to-[#25A6FF] text-white shadow-lg shadow-primary/20 hover:shadow-xl"
+   733→   733→                          disabled={loading}
+   734→   734→                        >
+   735→   735→                          {loading ? (
+   736→   736→                            <>
+   737→   737→                              <Loader2 className="h-4 w-4 animate-spin" />
+   738→   738→                              Submitting...
+   739→   739→                            </>
+   740→   740→                          ) : (
+   741→   741→                            <>
+   742→   742→                              <Send className="h-4 w-4" />
+   743→   743→                              Submit Application
+   744→   744→                            </>
+   745→   745→                          )}
+   746→   746→                        </Button>
+   747→   747→
+   748→   748→                        <p className="text-center text-xs text-muted-foreground">
+   749→   749→                          By applying, you agree to our vendor guidelines and quality standards.
+   750→   750→                        </p>
+   751→   751→                      </motion.form>
+   752→   752→                    )}
+   753→   753→                  </AnimatePresence>
+   754→   754→                </div>
+   755→   755→              </div>
+   756→   756→            </div>
+   757→   757→          </AnimatedSection>
+   758→   758→        </div>
+   759→   759→      </section>
+   760→   760→
+   761→   761→      {/* Bottom spacer */}
+   762→   762→      <div className="h-4" />
+   763→   763→    </div>
+   764→   764→  );
+   765→   765→}
+   766→   766→
