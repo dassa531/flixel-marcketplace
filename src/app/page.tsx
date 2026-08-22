@@ -5,7 +5,7 @@ import { useAppStore } from '@/store/use-app-store';
 import Header from '@/components/filxel/header';
 import Hero from '@/components/filxel/hero';
 import MarketplaceView from '@/components/filxel/marketplace-view';
-import ProductDetailModal from '@/components/filxel/product-detail-modal';
+import ProductDetailView from '@/components/filxel/product-detail-view';
 import CheckoutModal from '@/components/filxel/checkout-modal';
 import AuthModal from '@/components/filxel/auth-modal';
 import VendorApplicationModal from '@/components/filxel/vendor-application-modal';
@@ -33,6 +33,17 @@ export default function HomePage() {
             >
               <Hero />
               <MarketplaceView />
+            </motion.div>
+          )}
+          {view === 'product-detail' && (
+            <motion.div
+              key="product-detail"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <ProductDetailView />
             </motion.div>
           )}
           {view === 'vendor-dashboard' && (
@@ -65,7 +76,6 @@ export default function HomePage() {
       <Footer />
 
       {/* Modals */}
-      <ProductDetailModal />
       <CheckoutModal />
       <AuthModal />
       <VendorApplicationModal />

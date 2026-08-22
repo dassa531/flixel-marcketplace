@@ -158,7 +158,14 @@ export default function MarketplaceView() {
     sortBy,
     setSortBy,
     setSelectedProduct,
+    setView,
   } = useAppStore();
+
+  const handleProductClick = useCallback((product: Product) => {
+    setSelectedProduct(product);
+    setView('product-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [setSelectedProduct, setView]);
 
   const [loading, setLoading] = useState(true);
   const [localCategories, setLocalCategories] = useState<Category[]>([]);
@@ -360,7 +367,7 @@ export default function MarketplaceView() {
               <ProductCard
                 key={product.id}
                 product={product}
-                onClick={() => setSelectedProduct(product)}
+                onClick={() => handleProductClick(product)}
               />
             ))}
           </AnimatePresence>

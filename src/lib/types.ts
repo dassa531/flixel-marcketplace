@@ -4,7 +4,7 @@ export type ProductStatus = 'draft' | 'pending_approval' | 'active' | 'suspended
 export type PaymentMethod = 'paypal' | 'crypto';
 export type PaymentStatus = 'pending' | 'completed' | 'failed';
 export type TierSelection = 'basic' | 'standard' | 'premium';
-export type AppView = 'marketplace' | 'vendor-dashboard' | 'admin-panel';
+export type AppView = 'marketplace' | 'product-detail' | 'vendor-dashboard' | 'admin-panel';
 export type VendorTab = 'products' | 'analytics' | 'orders';
 export type AdminTab = 'applications' | 'products' | 'payouts' | 'analytics';
 
