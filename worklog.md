@@ -212,3 +212,32 @@ Stage Summary:
 - Dark-section text uses white opacity pattern (white/75, white/60, white/40) for consistency
 - Gradients use filxel-* tokens (from-filxel-dark to-filxel-primary, from-filxel-primary to-filxel-accent)
 - Zero old color references remain in any component file
+
+---
+Task ID: 8
+Agent: Main Coordinator
+Task: Enforce UI Icon & Badge Policy — remove all Unicode emojis, replace with Lucide icons
+
+Work Log:
+- Audited entire src/ directory for Unicode emoji and special character usage
+- Found 3 violations across 2 files:
+  - footer.tsx line 133: `❤️` heart emoji in "Built with ❤️ for digital creators"
+  - product-detail-view.tsx line 498: `✓` check mark in comparison table (Source Files row)
+  - product-detail-view.tsx line 502: `✓` check mark in comparison table (Redistribution row)
+- Confirmed zero emojis in seed data, API routes, store, or type definitions
+- footer.tsx: Replaced `❤️` with Lucide `<Heart>` icon (fill-filxel-accent text-filxel-accent, h-3 w-3, inline)
+- product-detail-view.tsx:
+  - Added `Check` and `Minus` to lucide-react imports
+  - Replaced string-based comparison table values with semantic keys ('excluded', 'included', text)
+  - 'included' renders as: rounded badge circle (`bg-filxel-accent/10`) with `<Check>` icon (`text-filxel-primary`)
+  - 'excluded' renders as: `<Minus>` icon (`text-muted-foreground/30`)
+  - Text values render as plain `<span>`
+- Final grep confirmed zero Unicode emojis (❤✓✅✗❌🔥💎🚀⭐🌟⚡🎉💯🏆🎁✨💸📈🎯) remain in src/
+- ESLint: clean. Browser: zero console errors.
+- Verified via agent-browser: footer Heart icon renders, comparison table Check/Minus icons render correctly
+
+Stage Summary:
+- Zero Unicode emojis remain in any source file
+- Comparison table uses branded Check badge (bg-filxel-accent/10 + Check icon) and Minus icon
+- Footer uses Lucide Heart icon instead of ❤️ emoji
+- All UI icons are now Lucide-React vector icons exclusively

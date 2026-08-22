@@ -1,6 +1,6 @@
 'use client';
 
-import { Zap } from 'lucide-react';
+import { Zap, Heart } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useAppStore } from '@/store/use-app-store';
 
@@ -129,8 +129,8 @@ export default function Footer() {
 
         <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
           <p className="text-xs text-white/40">© 2024 Filxel. All rights reserved.</p>
-          <p className="text-xs text-white/40">
-            Built with ❤️ for digital creators
+          <p className="flex items-center justify-end gap-1 text-xs text-white/40">
+            Built with <Heart className="inline h-3 w-3 fill-filxel-accent text-filxel-accent" /> for digital creators
           </p>
         </div>
       </div>

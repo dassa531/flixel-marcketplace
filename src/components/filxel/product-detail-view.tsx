@@ -37,6 +37,8 @@ import {
   Clock,
   Users,
   MessageSquare,
+  Check,
+  Minus,
 } from 'lucide-react';
 import type { TierSelection, Review } from '@/lib/types';
 import Image from 'next/image';
@@ -495,17 +497,25 @@ export default function ProductDetailView() {
               {[
                 { label: 'Quality', values: ['Standard', 'HD', '4K/UHD'] },
                 { label: 'License Type', values: ['Personal', 'Commercial', 'Extended'] },
-                { label: 'Source Files', values: ['—', '—', '✓'] },
+                { label: 'Source Files', values: ['excluded', 'excluded', 'included'] },
                 { label: 'File Formats', values: ['1 format', 'Multiple', 'All + Source'] },
                 { label: 'Support', values: ['Email', 'Priority', 'Dedicated'] },
-                { label: 'Updates', values: ['—', 'Future', 'Lifetime'] },
-                { label: 'Redistribution', values: ['—', '—', '✓'] },
+                { label: 'Updates', values: ['excluded', 'Future', 'Lifetime'] },
+                { label: 'Redistribution', values: ['excluded', 'excluded', 'included'] },
               ].map((row, i) => (
                 <TableRow key={row.label} className={i % 2 === 0 ? '' : 'bg-muted/20'}>
                   <TableCell className="font-medium">{row.label}</TableCell>
                   {row.values.map((val, j) => (
                     <TableCell key={j} className="text-center">
-                      <span className={val === '—' ? 'text-muted-foreground/40' : ''}>{val}</span>
+                      {val === 'excluded' ? (
+                        <Minus className="mx-auto h-4 w-4 text-muted-foreground/30" />
+                      ) : val === 'included' ? (
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-filxel-accent/10">
+                          <Check className="h-3.5 w-3.5 text-filxel-primary" />
+                        </span>
+                      ) : (
+                        <span>{val}</span>
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
