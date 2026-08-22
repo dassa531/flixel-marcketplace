@@ -222,7 +222,7 @@ function EarningsCalculator() {
           initial={{ scale: 0.95 }}
           animate={{ scale: 1 }}
           transition={{ duration: 0.3 }}
-          className="rounded-2xl bg-gradient-to-br from-[#0F172A] to-[#1E40AF] p-8 text-white shadow-xl"
+          className="rounded-2xl bg-gradient-to-br from-[#011B6B] to-[#0541E8] p-8 text-white shadow-xl"
         >
           <p className="text-sm font-medium uppercase tracking-wider text-slate-300">
             Your Estimated Monthly Earnings
@@ -350,7 +350,7 @@ export default function StartSellingView() {
       {/* ============================================================ */}
       {/*  HERO SECTION                                                 */}
       {/* ============================================================ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#1E40AF]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#011B6B] via-[#0541E8]/60 to-[#0541E8]">
         {/* Background decorations */}
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-primary/20 blur-[120px]" />
@@ -372,7 +372,7 @@ export default function StartSellingView() {
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
               Turn Your Digital Assets Into{' '}
-              <span className="bg-gradient-to-r from-[#06B6D4] to-[#3B82F6] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#25A6FF] to-[#0541E8] bg-clip-text text-transparent">
                 High Passive Income
               </span>
             </h1>
@@ -386,7 +386,7 @@ export default function StartSellingView() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Button
                 size="lg"
-                className="gap-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
+                className="gap-2 bg-gradient-to-r from-[#0541E8] to-[#25A6FF] text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
                 onClick={scrollToForm}
               >
                 Apply as a Verified Creator
@@ -729,7 +729,7 @@ export default function StartSellingView() {
                         <Button
                           type="submit"
                           size="lg"
-                          className="w-full gap-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] text-white shadow-lg shadow-primary/20 hover:shadow-xl"
+                          className="w-full gap-2 bg-gradient-to-r from-[#0541E8] to-[#25A6FF] text-white shadow-lg shadow-primary/20 hover:shadow-xl"
                           disabled={loading}
                         >
                           {loading ? (

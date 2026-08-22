@@ -398,19 +398,19 @@ export default function AdminPanel() {
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={stats.monthlyGMV}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#D6DFED" />
                       <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip
                         contentStyle={{
                           borderRadius: '8px',
-                          border: '1px solid #E2E8F0',
+                          border: '1px solid #D6DFED',
                           boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
                         }}
                       />
                       <Legend />
-                      <Bar dataKey="gmv" name="GMV" fill="#1E40AF" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="commission" name="Commission" fill="#06B6D4" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="gmv" name="GMV" fill="#0541E8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="commission" name="Commission" fill="#25A6FF" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

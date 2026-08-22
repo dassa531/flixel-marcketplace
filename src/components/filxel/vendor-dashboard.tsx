@@ -267,24 +267,24 @@ export default function VendorDashboard() {
                     <AreaChart data={stats.monthlyRevenue}>
                       <defs>
                         <linearGradient id="vendorRevenue" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#1E40AF" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#1E40AF" stopOpacity={0} />
+                          <stop offset="5%" stopColor="#0541E8" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="#0541E8" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#D6DFED" />
                       <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip
                         contentStyle={{
                           borderRadius: '8px',
-                          border: '1px solid #E2E8F0',
+                          border: '1px solid #D6DFED',
                           boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
                         }}
                       />
                       <Area
                         type="monotone"
                         dataKey="revenue"
-                        stroke="#1E40AF"
+                        stroke="#0541E8"
                         fill="url(#vendorRevenue)"
                         strokeWidth={2}
                       />
