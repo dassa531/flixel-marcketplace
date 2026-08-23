@@ -6,15 +6,15 @@ import Header from '@/components/filxel/header';
 import Hero from '@/components/filxel/hero';
 import MarketplaceView from '@/components/filxel/marketplace-view';
 import ProductDetailView from '@/components/filxel/product-detail-view';
-import StartSellingView from '@/components/filxel/start-selling-view';
-import CheckoutModal from '@/components/filxel/checkout-modal';
-import AuthModal from '@/components/filxel/auth-modal';
-import VendorApplicationModal from '@/components/filxel/vendor-application-modal';
+import BuyerDashboard from '@/components/filxel/buyer-dashboard';
+import StoreSetupView from '@/components/filxel/store-setup-view';
+import CreateProductWizard from '@/components/filxel/create-product-wizard';
 import VendorDashboard from '@/components/filxel/vendor-dashboard';
 import AdminPanel from '@/components/filxel/admin-panel';
-import Footer from '@/components/filxel/footer';
+import CheckoutModal from '@/components/filxel/checkout-modal';
+import AuthModal from '@/components/filxel/auth-modal';
 import DownloadModal from '@/components/filxel/download-modal';
-import CreateProductWizard from '@/components/filxel/create-product-wizard';
+import Footer from '@/components/filxel/footer';
 
 export default function HomePage() {
   const { view } = useAppStore();
@@ -48,20 +48,42 @@ export default function HomePage() {
               <ProductDetailView />
             </motion.div>
           )}
-          {view === 'start-selling' && (
+          {view === 'buyer-dashboard' && (
             <motion.div
-              key="start-selling"
+              key="buyer-dashboard"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <StartSellingView />
+              <BuyerDashboard />
             </motion.div>
           )}
-          {view === 'vendor-dashboard' && (
+          {view === 'store-setup' && (
             <motion.div
-              key="vendor"
+              key="store-setup"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <StoreSetupView />
+            </motion.div>
+          )}
+          {view === 'seller-create-product' && (
+            <motion.div
+              key="seller-create-product"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <CreateProductWizard />
+            </motion.div>
+          )}
+          {view === 'seller-dashboard' && (
+            <motion.div
+              key="seller-dashboard"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
@@ -73,7 +95,7 @@ export default function HomePage() {
           )}
           {view === 'admin-panel' && (
             <motion.div
-              key="admin"
+              key="admin-panel"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
@@ -81,17 +103,6 @@ export default function HomePage() {
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <AdminPanel />
-            </motion.div>
-          )}
-          {(view === 'seller-create-product' || view === 'seller-onboarding') && (
-            <motion.div
-              key="create-product"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <CreateProductWizard />
             </motion.div>
           )}
         </AnimatePresence>
@@ -102,7 +113,6 @@ export default function HomePage() {
       {/* Modals */}
       <CheckoutModal />
       <AuthModal />
-      <VendorApplicationModal />
       <DownloadModal />
     </div>
   );

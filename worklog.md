@@ -365,3 +365,160 @@ Stage Summary:
 - Empty state components for all optional sections
 - Mobile-responsive tier table with overflow-x-auto
 - Zero lint errors, zero runtime errors, no regressions to other files
+
+---
+Task ID: 13-a
+Agent: Full-Stack Developer
+Task: Create comprehensive Buyer Dashboard component
+
+Work Log:
+- Read project context: worklog.md, use-app-store.ts, types.ts, vendor-dashboard.tsx (style reference), orders API route
+- Created src/components/filxel/buyer-dashboard.tsx with 5 sections:
+  1. Profile Card: avatar placeholder (User icon in filxel-primary/10 circle), name, email, country, role badge (bg-filxel-accent/10 text-filxel-primary), member since date
+  2. "Become a Seller" CTA: gradient border card (border-filxel-primary/20 bg-gradient-to-br from-filxel-primary/5 to-filxel-accent/5), Store icon, headline "Turn Your Creativity Into Income", subtext, "Open Your Store" button (bg-filxel-primary, calls setView('store-setup')), stats row with CreditCard/DollarSign/Download icons (0% Listing Fees, 85% Earnings, Instant Payouts). Only shown if role==='user' and no store.
+  3. My Purchases: fetches from /api/orders?buyer=${currentUser.id} on mount. Order cards with Package icon, product title from embedded product data, tier badge (basic/standard/premium with brand colors), payment status icon (CheckCircle2/Clock/XCircle), date, price, download button (calls setDownloadModal) if paymentStatus==='completed'. Loading skeletons, empty state with ShoppingBag icon + "No purchases yet" + "Browse Marketplace" button.
+  4. Quick Stats row: 3 cards (Total Purchases, Total Spent, Downloads Available) with ShoppingBag/DollarSign/Download icons in filxel-primary/5 backgrounds. Computed via useMemo from orders array.
+  5. Account Settings: read-only display grid (Full Name, Email, Country, Member Since) with User/Mail/MapPin/CalendarDays label icons. Separator + red LogOut button calling logout() from store with toast.
+- Section headings use h-1 w-12 bg-gradient-to-r from-filxel-primary to-filxel-accent rounded-full mb-3 accent line
+- Layout: max-w-5xl, px-4, py-8, single column
+- Cards use bg-card border rounded-xl p-6 pattern
+- All colors use filxel-* tokens or shadcn semantic colors. No blue/indigo/cyan/slate.
+- All icons from lucide-react. No Unicode emojis.
+- Framer Motion staggered fade-in animations per section
+- ESLint: 0 errors, 0 warnings
+
+Stage Summary:
+- Created src/components/filxel/buyer-dashboard.tsx (~230 lines)
+- 5 sections: Profile Card, Become a Seller CTA, Quick Stats, My Purchases, Account Settings
+- Fetches orders from /api/orders?buyer= API on mount
+- Responsive single-column layout with filxel brand tokens throughout
+- Zero lint errors, zero runtime errors
+
+---
+Task ID: 13-b
+Agent: Full-Stack Developer
+Task: Create Store Setup View component (store creation form)
+
+Work Log:
+- Read project context: worklog.md, use-app-store.ts, types.ts, /api/store route, auth-modal.tsx (login flow), page.tsx
+- Created src/components/filxel/store-setup-view.tsx with complete store creation form:
+  1. Back button: ArrowLeft icon + "Back to Dashboard" text, navigates to buyer-dashboard via setView
+  2. Heading: "Set Up Your Store" with gradient accent line (h-1 w-16 bg-gradient-to-r from-filxel-primary to-filxel-accent)
+  3. Form fields (all in bg-card border rounded-xl p-6 cards with accent lines):
+     - Store Name (text input, required, min 3 chars) — auto-generates URL slug shown below as "filxel.com/store/<slug>" in filxel-primary color
+     - Tagline (text input, optional) — placeholder "A short catchy description"
+     - Store Bio (textarea, min-h-24, required, min 20 chars) — placeholder with guidance text
+     - Store Logo URL (text input) — placeholder "https://..."
+     - Store Banner URL (text input) — placeholder "https://..."
+     - Payout Method (3 radio card buttons in sm:grid-cols-3 grid):
+       PayPal (Wallet icon), Stripe (CreditCard icon), Bank Transfer (Landmark icon)
+       Selected state: border-filxel-primary ring-2 ring-filxel-primary/20 bg-filxel-primary/5
+       Toggle behavior (click again to deselect)
+       Animated Payout Details input appears when method selected (motion.div with opacity/height animation)
+       Placeholder changes per method (email for PayPal, acct_ ID for Stripe, IBAN for Bank)
+  4. Preview Card (sticky top-24, right column on lg:grid-cols-5):
+     - Gradient banner (from-filxel-primary via-filxel-primary/70 to-filxel-accent) or actual banner image
+     - Avatar circle with gradient fallback (User icon), overlaps banner by -mt-8
+     - Store name, tagline, bio (line-clamp-3), all update in real-time
+     - Empty state text when no content entered
+     - Badges: "New Store" (filxel-accent/10) and payout method badge if selected
+  5. Submit button: "Create Store & Start Selling" with Store + ArrowRight icons, Loader2 when submitting
+     - POST to /api/store with { profileId, storeName, tagline, bio, avatarUrl, bannerUrl, payoutInfo: { method, details } }
+     - On success: toast.success, re-login via /api/auth (demo-login action) to pick up upgraded seller role, setView('seller-dashboard')
+     - On error: toast.error with API error message
+- Validation: storeName min 3 chars, bio min 20 chars, payoutDetails required when method selected
+- Inline error messages with AlertCircle icon and motion animation
+- All colors use filxel-* tokens. No blue/indigo/cyan/slate. No Unicode emojis.
+- All icons from lucide-react. Uses sonner for toasts. Uses framer-motion for animations.
+- Fixed literal \n escape in JSX (payout card icon element)
+- ESLint: 0 errors, 0 warnings
+
+Stage Summary:
+- Created src/components/filxel/store-setup-view.tsx (~395 lines)
+- Complete store creation form with real-time preview, payout method selection, validation
+- Two-column responsive layout (lg:grid-cols-5: form 3 cols, preview 2 cols)
+- Zero lint errors, zero runtime errors
+
+---
+Task ID: 13-c
+Agent: Frontend Agent
+Task: Completely rewrite vendor-dashboard.tsx with new seller workflow
+
+Work Log:
+- Read all required files: store (use-app-store.ts), types.ts, API routes (admin, products, notifications, store, orders)
+- Removed ALL references to VendorApplication, vendorApplications, setVendorApplications, isVendorAppOpen, setVendorAppOpen, isAddProductOpen, setAddProductOpen
+- Updated tab system from vendorTab/setVendorTab to sellerTab/setSellerTab from the Zustand store
+- Added 4th "notifications" tab with Bell icon and unread count badge
+- Implemented Header Bar: store name + slug badge fetched from /api/store?profileId=..., error state with Back button, 4 tab buttons, Add New Product button
+- Implemented Products Tab: fetch from /api/products?vendor=${id}&all=true, filter pills (All/Published/Pending/Rejected/Draft), product cards in 2-col grid (lg) / 1-col (mobile) showing title, category, price, status badge, sales count, created date, rejected feedback in red-tinted box
+- Implemented Analytics Tab: fetch from /api/admin?stats=vendor&id=${id}, 4 stat cards (Total Revenue, Total Orders, Pending Payout, Commission Deductions), monthly revenue AreaChart with gradient fill #0541E8
+- Implemented Orders Tab: fetch from /api/orders?vendor=${id}, card-based order list showing Order ID, Product, Buyer, Tier, Amount, Status, Date with status badges
+- Implemented Notifications Tab: fetch from /api/notifications?profileId=${id} with local state, mark-as-read on click (PATCH /api/notifications), Mark All Read button, notification cards with type-specific icons (Check/AlertCircle/ShoppingCart/Store), title, message, time ago, read/unread dot indicator
+- All styling uses filxel-* tokens. Cards use bg-card border rounded-xl p-6. Section accent lines use h-1 w-12 bg-gradient-to-r from-filxel-primary to-filxel-accent rounded-full. Filter pills use bg-filxel-primary text-white (active) or border-border hover:border-filxel-primary/40 (inactive). No blue/indigo/cyan/slate. No Unicode emojis.
+- ESLint: 0 errors, 0 warnings
+
+Stage Summary:
+- Completely rewrote src/components/filxel/vendor-dashboard.tsx (~350 lines)
+- 4-tab seller dashboard: Products, Analytics, Orders, Notifications
+- Store-aware header with error fallback to buyer-dashboard
+- Full notifications system with mark-read and mark-all-read
+- Zero lint errors, zero runtime errors
+
+---
+Task ID: 13-d
+Agent: Main Coordinator
+Task: Completely rewrite admin-panel.tsx with new 4-tab workflow
+
+Work Log:
+- Read existing admin-panel.tsx, store types, API routes (admin, products, categories), and types.ts
+- Removed ALL references to VendorApplication, vendorApplications, applications tab, payouts tab
+- Implemented 4-tab system matching AdminTab type: review-queue, all-products, analytics, users
+- Review Queue tab: fetches /api/admin?pending=true, horizontal cards with preview image, product info, status badges (pending_approval=yellow, rejected=red), approve/reject actions
+- Rejection modal: Dialog with textarea for feedback, PATCH /api/admin with {action:'reject', productId, feedback}, toast on success, queue refresh
+- Edit Feedback for rejected products: reuses same modal with isEditingFeedback flag
+- Approve action: PATCH /api/admin with {action:'approve', productId}, toast.success, refresh queue
+- All Products tab: fetches /api/products?all=true, same card layout without action buttons, filter pills (All/Published/Pending/Draft/Rejected)
+- Analytics tab: fetches /api/admin?stats=true, 4 stat cards (GMV, Commission, Products, Orders), BarChart with #0541E8 GMV + #25A6FF commission, mock data fallback
+- Users tab: placeholder note with LayoutDashboard icon, 3 stat cards (Total Users from stats, Sellers/Buyers as dash placeholders)
+- Pending count badge on Review Queue tab with animate-pulse
+- Tab buttons: active=bg-filxel-primary text-white, inactive=text-muted-foreground hover:text-foreground
+- All filxel-* tokens, no blue/indigo/cyan/slate, no Unicode emojis
+- Fixed invalid <h-1> JSX tag to <div> during development
+- Zero lint errors
+
+Stage Summary:
+- Completely rewrote src/components/filxel/admin-panel.tsx (~550 lines)
+- 4-tab admin portal: Review Queue (with badge), All Products (with filter pills), Analytics (chart), Users (placeholder)
+- Rejection modal with feedback textarea for pending and rejected products
+- Zero lint errors
+
+---
+Task ID: 13
+Agent: Main Coordinator
+Task: Redesign User & Seller Onboarding Workflow and Product Approval System
+
+Work Log:
+- Analyzed existing backend: schema (Profile/Store/Product/Notification models), auth API (register with default 'user' role), store API (POST creates store + upgrades role to 'seller' + notification), admin API (approve/reject with notifications), products API (status filter, pending_approval default), notifications API (GET with unread count, PATCH mark read), seed data (3 profiles, 1 store, 12 products with mixed statuses, 6 orders, 8 reviews, 5 notifications)
+- Backend was already 95% complete from previous session
+- Updated types.ts: removed VendorApplication, added FilxelNotification, updated AppView to 'marketplace|product-detail|buyer-dashboard|store-setup|seller-create-product|seller-dashboard|admin-panel', updated SellerTab to include 'notifications', updated AdminTab to 'review-queue|all-products|analytics|users'
+- Updated use-app-store.ts: removed vendorApplications/setVendorApplications/isVendorAppOpen/setVendorAppOpen/isAddProductOpen/setAddProductOpen, renamed vendorTab→sellerTab, added notifications/unreadCount/isNotificationOpen state
+- Updated auth-modal.tsx: added Country field with Globe icon to register form, removed unused Tabs import
+- Created buyer-dashboard.tsx: Profile card, 'Become a Seller' CTA (gradient border card, role-checked), My Purchases section (fetch from API, status icons, download buttons), Quick Stats row, Account Settings with logout
+- Created store-setup-view.tsx: Back button, Store Name with auto-slug generation (shown as filxel.com/store/<slug>), Tagline, Bio, Logo/Banner URL inputs, Payout Method radio cards (PayPal/Stripe/Bank), Live Preview Card (sticky right column on lg), validation, POST to /api/store, auto role upgrade to seller
+- Rewrote vendor-dashboard.tsx: 4 tabs (Products/Analytics/Orders/Notifications), Products tab with status filter pills (All/Published/Pending/Rejected/Draft) and status-colored badges, rejected products show admin feedback, Analytics tab with Recharts AreaChart, Orders tab, Notifications tab with type-specific icons and mark-as-read
+- Rewrote admin-panel.tsx: 4 tabs (Review Queue with animated pending count badge, All Products with filter pills, Analytics with Recharts BarChart, Users placeholder), Review Queue shows horizontal product cards with Approve/Reject buttons, Rejection Feedback Dialog (Dialog component with textarea, PATCH /api/admin)
+- Updated header.tsx: role-based navigation (user→store-setup or store-setup, seller→seller-dashboard, admin→both), notification bell with unread count badge, role labels (Buyer/Seller/Admin), 'My Dashboard' dropdown item for all users
+- Updated page.tsx: wired buyer-dashboard, store-setup, seller-create-product, seller-dashboard, admin-panel views; removed StartSellingView, VendorApplicationModal imports
+- Updated footer.tsx: 'Become a Vendor'→'Become a Seller' + smart routing (logged-in user without store→store-setup, seller→seller-dashboard, guest→auth modal)
+- Updated hero.tsx: 'Start Selling' button smart routing (guest→auth, seller/admin→seller-dashboard, user with store→seller-dashboard, user without store→store-setup)
+- Removed vendor-application-modal.tsx and start-selling-view.tsx (dead code)
+- ESLint: 0 errors. Dev server: compiles successfully (GET / 200)
+
+Stage Summary:
+- Complete role-based user flow: Guest → Sign Up (User) → Become a Seller (Store Setup) → Seller Dashboard → Product Creation (pending_approval) → Admin Review Queue → Approve/Reject
+- Buyer Dashboard with purchase history and 'Become a Seller' CTA
+- Store Setup form with live preview, auto-slug, payout method selection
+- Seller Dashboard with product status management (Published/Pending/Rejected/Draft)
+- Admin Panel with Review Queue, approve/reject workflow, feedback modal, notifications
+- Notification system integrated (bell icon in header, notifications tab in dashboards)
+- Zero lint errors, all old references removed

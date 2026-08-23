@@ -13,8 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Mail, Lock, User as UserIcon } from 'lucide-react';
+import { Loader2, Mail, Lock, User as UserIcon, Globe } from 'lucide-react';
 import type { Profile } from '@/lib/types';
 import { toast } from 'sonner';
 
@@ -31,6 +30,7 @@ export default function AuthModal() {
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regCountry, setRegCountry] = useState('');
 
   const resetFields = () => {
     setError('');
@@ -40,6 +40,7 @@ export default function AuthModal() {
     setRegName('');
     setRegEmail('');
     setRegPassword('');
+    setRegCountry('');
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -78,7 +79,7 @@ export default function AuthModal() {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'register', email: regEmail, password: regPassword, fullName: regName }),
+        body: JSON.stringify({ action: 'register', email: regEmail, password: regPassword, fullName: regName, country: regCountry }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Registration failed');
@@ -217,6 +218,20 @@ export default function AuthModal() {
                     placeholder="you@example.com"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
+                    className="pl-10"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="reg-country">Country</Label>
+                <div className="relative mt-1">
+                  <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="reg-country"
+                    placeholder="United States"
+                    value={regCountry}
+                    onChange={(e) => setRegCountry(e.target.value)}
                     className="pl-10"
                     required
                   />

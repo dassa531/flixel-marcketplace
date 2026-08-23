@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type {
   AppView, Profile, Category, Product, CartItem,
-  VendorTab, AdminTab, Order, Review, VendorApplication, VendorStats, AdminStats
+  SellerTab, AdminTab, Order, Review, VendorStats, AdminStats, FilxelNotification
 } from '@/lib/types';
 
 interface AppState {
@@ -22,8 +22,10 @@ interface AppState {
   setOrders: (o: Order[]) => void;
   reviews: Review[];
   setReviews: (r: Review[]) => void;
-  vendorApplications: VendorApplication[];
-  setVendorApplications: (a: VendorApplication[]) => void;
+  notifications: FilxelNotification[];
+  setNotifications: (n: FilxelNotification[]) => void;
+  unreadCount: number;
+  setUnreadCount: (c: number) => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   selectedCategory: string | null;
@@ -38,14 +40,10 @@ interface AppState {
   clearCart: () => void;
   isCheckoutOpen: boolean;
   setCheckoutOpen: (open: boolean) => void;
-  vendorTab: VendorTab;
-  setVendorTab: (t: VendorTab) => void;
+  sellerTab: SellerTab;
+  setSellerTab: (t: SellerTab) => void;
   vendorStats: VendorStats | null;
   setVendorStats: (s: VendorStats | null) => void;
-  isVendorAppOpen: boolean;
-  setVendorAppOpen: (open: boolean) => void;
-  isAddProductOpen: boolean;
-  setAddProductOpen: (open: boolean) => void;
   adminTab: AdminTab;
   setAdminTab: (t: AdminTab) => void;
   adminStats: AdminStats | null;
@@ -53,6 +51,8 @@ interface AppState {
   isDownloadModalOpen: boolean;
   downloadToken: string;
   setDownloadModal: (open: boolean, token?: string) => void;
+  isNotificationOpen: boolean;
+  setNotificationOpen: (open: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -73,8 +73,10 @@ export const useAppStore = create<AppState>((set) => ({
   setOrders: (o) => set({ orders: o }),
   reviews: [],
   setReviews: (r) => set({ reviews: r }),
-  vendorApplications: [],
-  setVendorApplications: (a) => set({ vendorApplications: a }),
+  notifications: [],
+  setNotifications: (n) => set({ notifications: n }),
+  unreadCount: 0,
+  setUnreadCount: (c) => set({ unreadCount: c }),
   searchQuery: '',
   setSearchQuery: (q) => set({ searchQuery: q }),
   selectedCategory: null,
@@ -95,19 +97,17 @@ export const useAppStore = create<AppState>((set) => ({
   clearCart: () => set({ cart: [] }),
   isCheckoutOpen: false,
   setCheckoutOpen: (open) => set({ isCheckoutOpen: open }),
-  vendorTab: 'products',
-  setVendorTab: (t) => set({ vendorTab: t }),
+  sellerTab: 'products',
+  setSellerTab: (t) => set({ sellerTab: t }),
   vendorStats: null,
   setVendorStats: (s) => set({ vendorStats: s }),
-  isVendorAppOpen: false,
-  setVendorAppOpen: (open) => set({ isVendorAppOpen: open }),
-  isAddProductOpen: false,
-  setAddProductOpen: (open) => set({ isAddProductOpen: open }),
-  adminTab: 'applications',
+  adminTab: 'review-queue',
   setAdminTab: (t) => set({ adminTab: t }),
   adminStats: null,
   setAdminStats: (s) => set({ adminStats: s }),
   isDownloadModalOpen: false,
   downloadToken: '',
   setDownloadModal: (open, token = '') => set({ isDownloadModalOpen: open, downloadToken: token }),
+  isNotificationOpen: false,
+  setNotificationOpen: (open) => set({ isNotificationOpen: open }),
 }));

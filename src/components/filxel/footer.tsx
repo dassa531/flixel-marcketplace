@@ -13,7 +13,7 @@ const footerLinks = {
   ],
   vendors: [
     { label: 'Become a Vendor', action: 'sell' },
-    { label: 'Vendor Dashboard', action: 'vendor-dashboard' },
+    { label: 'Seller Dashboard', action: 'seller-dashboard' },
     { label: 'Pricing & Commission', action: '' },
     { label: 'Vendor Guidelines', action: '' },
   ],
@@ -31,15 +31,19 @@ export default function Footer() {
   const handleLink = (action: string) => {
     if (action === 'sell') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (currentUser && (currentUser.role === 'vendor' || currentUser.role === 'admin')) {
-        setView('vendor-dashboard');
+      if (currentUser && (currentUser.role === 'seller' || currentUser.role === 'admin')) {
+        setView('seller-dashboard');
+      } else if (currentUser && currentUser.store) {
+        setView('seller-dashboard');
+      } else if (currentUser) {
+        setView('store-setup');
       } else {
-        setView('start-selling');
+        setAuthOpen(true);
       }
       return;
     }
-    if (action === 'vendor-dashboard') {
-      setView('vendor-dashboard');
+    if (action === 'seller-dashboard') {
+      setView('seller-dashboard');
       return;
     }
     if (action) {

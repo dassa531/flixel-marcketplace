@@ -1,25 +1,24 @@
-export type Role = 'buyer' | 'vendor' | 'admin';
-export type VendorStatus = 'none' | 'pending' | 'approved' | 'rejected';
-export type ProductStatus = 'draft' | 'pending_approval' | 'active' | 'suspended';
+export type Role = 'user' | 'seller' | 'admin';
+export type ProductStatus = 'draft' | 'pending_approval' | 'published' | 'rejected';
 export type PaymentMethod = 'paypal' | 'crypto';
 export type PaymentStatus = 'pending' | 'completed' | 'failed';
 export type TierSelection = 'basic' | 'standard' | 'premium';
-export type AppView = 'marketplace' | 'product-detail' | 'start-selling' | 'seller-onboarding' | 'seller-create-product' | 'vendor-dashboard' | 'admin-panel';
-export type VendorTab = 'products' | 'analytics' | 'orders';
-export type AdminTab = 'applications' | 'store-approvals' | 'products' | 'payouts' | 'analytics';
+export type AppView = 'marketplace' | 'product-detail' | 'buyer-dashboard' | 'store-setup' | 'seller-create-product' | 'seller-dashboard' | 'admin-panel';
+export type SellerTab = 'products' | 'analytics' | 'orders' | 'notifications';
+export type AdminTab = 'review-queue' | 'all-products' | 'analytics' | 'users';
 
 export interface Profile {
   id: string;
   email: string;
   fullName: string;
   role: Role;
-  vendorStatus: VendorStatus;
   country: string;
   avatar: string;
   bio: string;
-  portfolioUrl: string;
   createdAt: string;
   updatedAt: string;
+  store?: Store;
+  _count?: { notifications: number };
 }
 
 export interface Category {
@@ -36,6 +35,7 @@ export interface Category {
 export interface Product {
   id: string;
   vendorId: string;
+  storeId: string;
   categoryId: string;
   title: string;
   slug: string;
@@ -47,6 +47,7 @@ export interface Product {
   previewImages: string;
   downloadAssetUrl: string;
   status: ProductStatus;
+  adminFeedback: string;
   isFeatured: boolean;
   salesCount: number;
   tags: string;
@@ -87,30 +88,9 @@ export interface Review {
   buyer?: Profile;
 }
 
-export interface VendorApplication {
-  id: string;
-  profileId: string;
-  portfolioUrl: string;
-  sampleFiles: string;
-  description: string;
-  status: string;
-  adminNote: string;
-  createdAt: string;
-  reviewedAt: string | null;
-  profile?: Profile;
-}
-
 export interface CartItem {
   product: Product;
   tier: TierSelection;
-}
-
-export interface VendorStats {
-  totalRevenue: number;
-  totalOrders: number;
-  pendingPayout: number;
-  commissionDeductions: number;
-  monthlyRevenue: { month: string; revenue: number }[];
 }
 
 export interface Store {
@@ -122,15 +102,32 @@ export interface Store {
   bio: string;
   avatarUrl: string;
   bannerUrl: string;
-  portfolioSamples: string;
+  payoutInfo: string;
   status: string;
-  adminNote: string;
   createdAt: string;
   updatedAt: string;
-  reviewedAt: string | null;
   profile?: Profile;
   products?: Product[];
   _count?: { products: number };
+}
+
+export interface FilxelNotification {
+  id: string;
+  profileId: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  metadata: string;
+  createdAt: string;
+}
+
+export interface VendorStats {
+  totalRevenue: number;
+  totalOrders: number;
+  pendingPayout: number;
+  commissionDeductions: number;
+  monthlyRevenue: { month: string; revenue: number }[];
 }
 
 export interface AdminStats {

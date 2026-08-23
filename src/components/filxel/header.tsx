@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '@/store/use-app-store';
 import { Button } from '@/components/ui/button';
@@ -21,20 +21,27 @@ import {
   User,
   LogIn,
   Menu,
-  X,
   Store,
   Settings,
   LogOut,
   Home,
   Briefcase,
   Zap,
+  Bell,
+  LayoutDashboard,
 } from 'lucide-react';
 import type { Role } from '@/lib/types';
 
 const roleColors: Record<Role, string> = {
-  buyer: 'bg-secondary text-secondary-foreground',
-  vendor: 'bg-accent/15 text-accent',
-  admin: 'bg-primary/15 text-primary',
+  user: 'bg-filxel-accent/10 text-filxel-primary',
+  seller: 'bg-filxel-primary/10 text-filxel-primary',
+  admin: 'bg-filxel-dark text-white',
+};
+
+const roleLabels: Record<Role, string> = {
+  user: 'Buyer',
+  seller: 'Seller',
+  admin: 'Admin',
 };
 
 export default function Header() {
@@ -46,16 +53,46 @@ export default function Header() {
     logout,
     isCheckoutOpen,
     setCheckoutOpen,
+    unreadCount,
+    setUnreadCount,
   } = useAppStore();
 
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Fetch unread notification count for logged-in users
+  useEffect(() => {
+    if (!currentUser) return;
+    const fetchUnread = async () => {
+      try {
+        const res = await fetch(`/api/notifications?profileId=${currentUser.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setUnreadCount(data.unreadCount || 0);
+        }
+      } catch { /* silent */ }
+    };
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 30000);
+    return () => clearInterval(interval);
+  }, [currentUser, setUnreadCount]);
+
   const handleSellClick = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (currentUser && (currentUser.role === 'vendor' || currentUser.role === 'admin')) {
-      setView('vendor-dashboard');
+    if (!currentUser) {
+      setAuthOpen(true);
+      return;
+    }
+    if (currentUser.role === 'seller') {
+      setView('seller-dashboard');
+    } else if (currentUser.role === 'admin') {
+      setView('admin-panel');
     } else {
-      setView('start-selling');
+      // User with no store -> go to store setup, user with store -> go to seller dashboard
+      if (currentUser.store) {
+        setView('seller-dashboard');
+      } else {
+        setView('store-setup');
+      }
     }
   };
 
@@ -112,6 +149,34 @@ export default function Header() {
             <Search className="h-5 w-5" />
           </Button>
 
+          {/* Notifications (logged in users) */}
+          {currentUser && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              onClick={() => {
+                if (currentUser.role === 'seller') setView('seller-dashboard');
+                else if (currentUser.role === 'admin') setView('admin-panel');
+                else setView('buyer-dashboard');
+              }}
+            >
+              <Bell className="h-5 w-5" />
+              <AnimatePresence>
+                {unreadCount > 0 && (
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    exit={{ scale: 0 }}
+                    className="absolute -right-0.5 -top-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white"
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </Button>
+          )}
+
           {/* Cart */}
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
             <Button
@@ -127,7 +192,7 @@ export default function Header() {
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     exit={{ scale: 0 }}
-                    className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white"
+                    className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-filxel-primary text-[10px] font-bold text-white"
                   >
                     {cart.length}
                   </motion.span>
@@ -142,7 +207,7 @@ export default function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-9 rounded-full">
                   <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+                    <AvatarFallback className="bg-filxel-primary/10 text-sm font-semibold text-filxel-primary">
                       {currentUser.fullName
                         .split(' ')
                         .map((n) => n[0])
@@ -168,20 +233,31 @@ export default function Header() {
                 <DropdownMenuItem className="flex items-center justify-between">
                   <span>Role</span>
                   <Badge variant="secondary" className={roleColors[currentUser.role]}>
-                    {currentUser.role}
+                    {roleLabels[currentUser.role]}
                   </Badge>
                 </DropdownMenuItem>
-                {(currentUser.role === 'vendor' || currentUser.role === 'admin') && (
-                  <DropdownMenuItem onClick={() => setView('vendor-dashboard')}>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setView('buyer-dashboard')}>
+                  <LayoutDashboard className="mr-2 h-4 w-4" />
+                  My Dashboard
+                </DropdownMenuItem>
+                {currentUser.role === 'seller' && (
+                  <DropdownMenuItem onClick={() => setView('seller-dashboard')}>
                     <Briefcase className="mr-2 h-4 w-4" />
-                    Vendor Dashboard
+                    Seller Dashboard
                   </DropdownMenuItem>
                 )}
                 {currentUser.role === 'admin' && (
-                  <DropdownMenuItem onClick={() => setView('admin-panel')}>
-                    <Settings className="mr-2 h-4 w-4" />
-                    Admin Panel
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem onClick={() => setView('seller-dashboard')}>
+                      <Briefcase className="mr-2 h-4 w-4" />
+                      Seller Dashboard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setView('admin-panel')}>
+                      <Settings className="mr-2 h-4 w-4" />
+                      Admin Panel
+                    </DropdownMenuItem>
+                  </>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -232,7 +308,7 @@ export default function Header() {
                   <>
                     <div className="flex items-center gap-3 px-3 py-2">
                       <Avatar className="h-10 w-10">
-                        <AvatarFallback className="bg-primary/10 font-semibold text-primary">
+                        <AvatarFallback className="bg-filxel-primary/10 font-semibold text-filxel-primary">
                           {currentUser.fullName
                             .split(' ')
                             .map((n) => n[0])
@@ -244,35 +320,59 @@ export default function Header() {
                       <div>
                         <p className="text-sm font-medium">{currentUser.fullName}</p>
                         <Badge variant="secondary" className={`text-[10px] ${roleColors[currentUser.role]}`}>
-                          {currentUser.role}
+                          {roleLabels[currentUser.role]}
                         </Badge>
                       </div>
                     </div>
-                    {(currentUser.role === 'vendor' || currentUser.role === 'admin') && (
+                    <Button
+                      variant="ghost"
+                      className="justify-start gap-3 text-base"
+                      onClick={() => {
+                        setView('buyer-dashboard');
+                        setMobileOpen(false);
+                      }}
+                    >
+                      <LayoutDashboard className="h-5 w-5" />
+                      My Dashboard
+                    </Button>
+                    {currentUser.role === 'seller' && (
                       <Button
                         variant="ghost"
                         className="justify-start gap-3 text-base"
                         onClick={() => {
-                          setView('vendor-dashboard');
+                          setView('seller-dashboard');
                           setMobileOpen(false);
                         }}
                       >
                         <Briefcase className="h-5 w-5" />
-                        Vendor Dashboard
+                        Seller Dashboard
                       </Button>
                     )}
                     {currentUser.role === 'admin' && (
-                      <Button
-                        variant="ghost"
-                        className="justify-start gap-3 text-base"
-                        onClick={() => {
-                          setView('admin-panel');
-                          setMobileOpen(false);
-                        }}
-                      >
-                        <Settings className="h-5 w-5" />
-                        Admin Panel
-                      </Button>
+                      <>
+                        <Button
+                          variant="ghost"
+                          className="justify-start gap-3 text-base"
+                          onClick={() => {
+                            setView('seller-dashboard');
+                            setMobileOpen(false);
+                          }}
+                        >
+                          <Briefcase className="h-5 w-5" />
+                          Seller Dashboard
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="justify-start gap-3 text-base"
+                          onClick={() => {
+                            setView('admin-panel');
+                            setMobileOpen(false);
+                          }}
+                        >
+                          <Settings className="h-5 w-5" />
+                          Admin Panel
+                        </Button>
+                      </>
                     )}
                     <Button
                       variant="ghost"

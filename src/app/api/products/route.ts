@@ -2,6 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { Prisma } from '@prisma/client';
 
+const VENDOR_INCLUDE = {
+  vendor: {
+    select: { id: true, fullName: true, avatar: true, role: true },
+  },
+  category: {
+    select: { id: true, name: true, slug: true, icon: true },
+  },
+  _count: {
+    select: { reviews: true },
+  },
+};
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -10,10 +22,24 @@ export async function GET(request: NextRequest) {
     const sort = searchParams.get('sort') || 'newest';
     const featured = searchParams.get('featured');
     const vendor = searchParams.get('vendor') || '';
+    const all = searchParams.get('all');
+    const status = searchParams.get('status') || '';
 
-    const where: Prisma.ProductWhereInput = {
-      status: 'active',
-    };
+    const where: Prisma.ProductWhereInput = {};
+
+    // Admin queue: filter by specific status
+    if (status) {
+      where.status = status;
+    }
+    // Vendor: show ALL products for a seller when ?vendor=<id>&all=true
+    else if (vendor && all === 'true') {
+      where.vendorId = vendor;
+      // No status filter — return all statuses
+    }
+    // Default marketplace: only published products
+    else {
+      where.status = 'published';
+    }
 
     if (search) {
       where.OR = [
@@ -30,7 +56,8 @@ export async function GET(request: NextRequest) {
       where.isFeatured = true;
     }
 
-    if (vendor) {
+    // If vendor param is set without ?all=true, just filter by vendor
+    if (vendor && all !== 'true') {
       where.vendorId = vendor;
     }
 
@@ -54,22 +81,11 @@ export async function GET(request: NextRequest) {
     const products = await db.product.findMany({
       where,
       orderBy,
-      include: {
-        vendor: {
-          select: { id: true, fullName: true, avatar: true, role: true, vendorStatus: true },
-        },
-        category: {
-          select: { id: true, name: true, slug: true, icon: true },
-        },
-        _count: {
-          select: { reviews: true },
-        },
-      },
+      include: VENDOR_INCLUDE,
     });
 
     return NextResponse.json(products);
   } catch (error) {
-    console.error('Products GET error:', error);
     return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
   }
 }
@@ -79,6 +95,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       vendorId,
+      storeId,
       categoryId,
       title,
       slug,
@@ -102,6 +119,7 @@ export async function POST(request: NextRequest) {
     const product = await db.product.create({
       data: {
         vendorId,
+        storeId: storeId || '',
         categoryId,
         title,
         slug,
@@ -115,11 +133,11 @@ export async function POST(request: NextRequest) {
         status: 'pending_approval',
         tags: tags || '[]',
       },
+      include: VENDOR_INCLUDE,
     });
 
     return NextResponse.json(product, { status: 201 });
   } catch (error) {
-    console.error('Products POST error:', error);
     return NextResponse.json({ error: 'Failed to create product' }, { status: 500 });
   }
 }

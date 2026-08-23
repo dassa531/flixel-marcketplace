@@ -5,17 +5,39 @@ function getMonthLabel(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
 }
 
+// ── GET: Review Queue or Stats ────────────────────────────────
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    const pending = searchParams.get('pending');
     const statsType = searchParams.get('stats');
     const vendorId = searchParams.get('id');
 
-    // Vendor stats
-    if (statsType === 'vendor' && vendorId) {
-      const orders = await db.order.findMany({
-        where: { vendorId },
+    // Review queue: products pending_approval or rejected
+    if (pending === 'true') {
+      const products = await db.product.findMany({
+        where: {
+          status: { in: ['pending_approval', 'rejected'] },
+        },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          vendor: {
+            select: { id: true, fullName: true, avatar: true, role: true, email: true },
+          },
+          category: {
+            select: { id: true, name: true, slug: true },
+          },
+          _count: { select: { reviews: true } },
+        },
       });
+
+      return NextResponse.json(products);
+    }
+
+    // Vendor stats (kept for seller dashboard analytics)
+    if (statsType === 'vendor' && vendorId) {
+      const orders = await db.order.findMany({ where: { vendorId } });
 
       const totalRevenue = orders.reduce((sum, o) => sum + o.vendorEarnings, 0);
       const totalOrders = orders.length;
@@ -27,7 +49,6 @@ export async function GET(request: NextRequest) {
         0
       );
 
-      // Build monthly revenue (last 6 months)
       const monthlyRevenue: { month: string; revenue: number }[] = [];
       const now = new Date();
       for (let i = 5; i >= 0; i--) {
@@ -44,7 +65,6 @@ export async function GET(request: NextRequest) {
         monthlyRevenue.push({ month: monthLabel, revenue });
       }
 
-      // If no real data, add mock data
       if (totalOrders === 0) {
         const mockMonths = [
           { month: getMonthLabel(new Date(now.getFullYear(), now.getMonth() - 5, 1)), revenue: 320.5 },
@@ -68,20 +88,19 @@ export async function GET(request: NextRequest) {
     }
 
     // Admin stats
-    const [totalOrdersResult, totalProducts, totalUsers] = await Promise.all([
+    const [completedOrders, totalProducts, totalUsers] = await Promise.all([
       db.order.findMany({ where: { paymentStatus: 'completed' } }),
       db.product.count(),
       db.profile.count(),
     ]);
 
-    const totalGMV = totalOrdersResult.reduce((sum, o) => sum + o.amount, 0);
-    const totalCommission = totalOrdersResult.reduce(
+    const totalGMV = completedOrders.reduce((sum, o) => sum + o.amount, 0);
+    const totalCommission = completedOrders.reduce(
       (sum, o) => sum + o.platformCommission,
       0
     );
-    const totalOrders = totalOrdersResult.length;
+    const totalOrders = completedOrders.length;
 
-    // Build monthly GMV (last 6 months)
     const monthlyGMV: { month: string; gmv: number; commission: number }[] = [];
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
@@ -89,7 +108,7 @@ export async function GET(request: NextRequest) {
       const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
       const monthLabel = getMonthLabel(monthStart);
 
-      const monthOrders = totalOrdersResult.filter((o) => {
+      const monthOrders = completedOrders.filter((o) => {
         const orderDate = new Date(o.createdAt);
         return orderDate >= monthStart && orderDate < monthEnd;
       });
@@ -99,7 +118,6 @@ export async function GET(request: NextRequest) {
       monthlyGMV.push({ month: monthLabel, gmv, commission });
     }
 
-    // If no real data, add mock data
     if (totalOrders === 0) {
       const mockMonths = [
         { month: getMonthLabel(new Date(now.getFullYear(), now.getMonth() - 5, 1)), gmv: 1250.0, commission: 187.5 },
@@ -122,31 +140,95 @@ export async function GET(request: NextRequest) {
       monthlyGMV,
     });
   } catch (error) {
-    console.error('Admin stats error:', error);
-    return NextResponse.json({ error: 'Failed to fetch admin stats' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch admin data' }, { status: 500 });
   }
 }
+
+// ── PATCH: Approve or Reject products ─────────────────────────
 
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const { productId, status } = body;
+    const { action, productId, feedback } = body;
 
-    if (!productId || !status) {
+    if (!action || !productId) {
       return NextResponse.json(
-        { error: 'productId and status are required' },
+        { error: 'action and productId are required' },
         { status: 400 }
       );
     }
 
-    const product = await db.product.update({
+    // Fetch the product first to get vendorId
+    const product = await db.product.findUnique({
       where: { id: productId },
-      data: { status },
+      select: { id: true, vendorId: true, title: true },
     });
 
-    return NextResponse.json(product);
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    if (action === 'approve') {
+      const updated = await db.product.update({
+        where: { id: productId },
+        data: {
+          status: 'published',
+          adminFeedback: '',
+        },
+        include: {
+          vendor: { select: { id: true, fullName: true, avatar: true, role: true } },
+          category: { select: { id: true, name: true, slug: true } },
+          _count: { select: { reviews: true } },
+        },
+      });
+
+      // Notify vendor
+      await db.notification.create({
+        data: {
+          profileId: product.vendorId,
+          type: 'product_approved',
+          title: 'Product Approved!',
+          message: `Your product "${product.title}" has been approved and is now live on the marketplace.`,
+          metadata: JSON.stringify({ productId }),
+        },
+      });
+
+      return NextResponse.json(updated);
+    }
+
+    if (action === 'reject') {
+      const updated = await db.product.update({
+        where: { id: productId },
+        data: {
+          status: 'rejected',
+          adminFeedback: feedback || '',
+        },
+        include: {
+          vendor: { select: { id: true, fullName: true, avatar: true, role: true } },
+          category: { select: { id: true, name: true, slug: true } },
+          _count: { select: { reviews: true } },
+        },
+      });
+
+      // Notify vendor
+      await db.notification.create({
+        data: {
+          profileId: product.vendorId,
+          type: 'product_rejected',
+          title: 'Product Needs Revision',
+          message: `Your product "${product.title}" was not approved. Please review the feedback and resubmit.`,
+          metadata: JSON.stringify({ productId, feedback: feedback || '' }),
+        },
+      });
+
+      return NextResponse.json(updated);
+    }
+
+    return NextResponse.json(
+      { error: 'Invalid action. Use "approve" or "reject"' },
+      { status: 400 }
+    );
   } catch (error) {
-    console.error('Admin PATCH error:', error);
     return NextResponse.json({ error: 'Failed to update product' }, { status: 500 });
   }
 }

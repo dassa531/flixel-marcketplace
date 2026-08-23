@@ -27,15 +27,21 @@ const stats = [
 ];
 
 export default function Hero() {
-  const { setView, currentUser } = useAppStore();
+  const { setView, currentUser, setAuthOpen } = useAppStore();
   const imgSrc = '/hero-banner.png';
 
   const handleStartSelling = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (currentUser && (currentUser.role === 'vendor' || currentUser.role === 'admin')) {
-      setView('vendor-dashboard');
+    if (!currentUser) {
+      setAuthOpen(true);
+      return;
+    }
+    if (currentUser.role === 'seller' || currentUser.role === 'admin') {
+      setView('seller-dashboard');
+    } else if (currentUser.store) {
+      setView('seller-dashboard');
     } else {
-      setView('start-selling');
+      setView('store-setup');
     }
   };
 

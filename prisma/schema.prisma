@@ -10,22 +10,21 @@ datasource db {
 model Profile {
   id           String   @id @default(cuid())
   email        String   @unique
+  password     String   @default("")
   fullName     String   @default("")
-  role         String   @default("buyer")
-  vendorStatus String   @default("none")
+  role         String   @default("user") // user, seller, admin
   country      String   @default("")
   avatar       String   @default("")
   bio          String   @default("")
-  portfolioUrl String   @default("")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  products            Product[]            @relation("VendorProducts")
-  ordersAsBuyer       Order[]              @relation("BuyerOrders")
-  ordersAsVendor      Order[]              @relation("VendorOrders")
-  reviews             Review[]
-  vendorApplications  VendorApplication[]
-  store               Store?
+  products       Product[]       @relation("VendorProducts")
+  ordersAsBuyer  Order[]         @relation("BuyerOrders")
+  ordersAsVendor Order[]         @relation("VendorOrders")
+  reviews        Review[]
+  notifications  Notification[]
+  store          Store?
 }
 
 model Category {
@@ -54,7 +53,8 @@ model Product {
   previewVideoUrl String   @default("")
   previewImages   String   @default("[]")
   downloadAssetUrl String   @default("")
-  status          String   @default("draft")
+  status          String   @default("draft") // draft, pending_approval, published, rejected
+  adminFeedback   String   @default("")
   isFeatured      Boolean  @default(false)
   salesCount      Int      @default(0)
   tags            String   @default("[]")
@@ -100,20 +100,6 @@ model Review {
   buyer   Profile @relation(fields: [buyerId], references: [id])
 }
 
-model VendorApplication {
-  id           String    @id @default(cuid())
-  profileId    String
-  portfolioUrl String    @default("")
-  sampleFiles  String    @default("[]")
-  description  String    @default("")
-  status       String    @default("pending")
-  adminNote    String    @default("")
-  createdAt    DateTime  @default(now())
-  reviewedAt   DateTime?
-
-  profile Profile @relation(fields: [profileId], references: [id])
-}
-
 model Store {
   id              String   @id @default(cuid())
   profileId       String   @unique
@@ -123,13 +109,26 @@ model Store {
   bio             String   @default("")
   avatarUrl       String   @default("")
   bannerUrl       String   @default("")
-  portfolioSamples String   @default("[]")
-  status          String   @default("draft")
-  adminNote       String   @default("")
+  payoutInfo      String   @default("") // JSON: { method: 'paypal'|'stripe'|'bank', details: '...' }
+  status          String   @default("active") // active (no admin approval needed to open store)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  reviewedAt      DateTime?
 
   profile  Profile  @relation(fields: [profileId], references: [id])
   products Product[]
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  profileId  String
+  type       String   // product_approved, product_rejected, store_created, order_placed
+  title      String
+  message    String   @default("")
+ read       Boolean  @default(false)
+ metadata   String   @default("{}") // JSON for extra data (productId, etc.)
+  createdAt DateTime @default(now())
+
+  profile Profile @relation(fields: [profileId], references: [id])
+
+  @@index([profileId, read])
 }
