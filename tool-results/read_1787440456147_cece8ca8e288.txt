@@ -1,0 +1,1377 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import { useState, useEffect, useCallback, useMemo } from 'react';
+     4→     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→     5→import { useAppStore } from '@/store/use-app-store';
+     6→     6→import { Button } from '@/components/ui/button';
+     7→     7→import { Input } from '@/components/ui/input';
+     8→     8→import { Label } from '@/components/ui/label';
+     9→     9→import { Textarea } from '@/components/ui/textarea';
+    10→    10→import { Badge } from '@/components/ui/badge';
+    11→    11→import { Card, CardContent } from '@/components/ui/card';
+    12→    12→import { Switch } from '@/components/ui/switch';
+    13→    13→import { Checkbox } from '@/components/ui/checkbox';
+    14→    14→import {
+    15→    15→  Dialog,
+    16→    16→  DialogContent,
+    17→    17→  DialogHeader,
+    18→    18→  DialogTitle,
+    19→    19→  DialogTrigger,
+    20→    20→} from '@/components/ui/dialog';
+    21→    21→import {
+    22→    22→  Select,
+    23→    23→  SelectContent,
+    24→    24→  SelectItem,
+    25→    25→  SelectTrigger,
+    26→    26→  SelectValue,
+    27→    27→} from '@/components/ui/select';
+    28→    28→import { Progress } from '@/components/ui/progress';
+    29→    29→import { toast } from 'sonner';
+    30→    30→import type { Category } from '@/lib/types';
+    31→    31→import {
+    32→    32→  ArrowLeft,
+    33→    33→  ArrowRight,
+    34→    34→  Check,
+    35→    35→  X,
+    36→    36→  FileText,
+    37→    37→  Package,
+    38→    38→  User,
+    39→    39→  Briefcase,
+    40→    40→  RefreshCw,
+    41→    41→  Repeat,
+    42→    42→  AlertCircle,
+    43→    43→  Upload,
+    44→    44→  Play,
+    45→    45→  Link,
+    46→    46→  ExternalLink,
+    47→    47→  Bold,
+    48→    48→  Italic,
+    49→    49→  List,
+    50→    50→  ListOrdered,
+    51→    51→  Trash2,
+    52→    52→  Plus,
+    53→    53→  Sparkles,
+    54→    54→  Tag,
+    55→    55→  ImageIcon,
+    56→    56→  Eye,
+    57→    57→  Send,
+    58→    58→  ChevronDown,
+    59→    59→  DollarSign,
+    60→    60→  GripVertical,
+    61→    61→  Minus,
+    62→    62→  Star,
+    63→    63→  Layers,
+    64→    64→  ShieldCheck,
+    65→    65→} from 'lucide-react';
+    66→    66→
+    67→    67→// --- Constants ---
+    68→    68→
+    69→    69→const NICHE_TAGS = [
+    70→    70→  'Luxury', 'Wealth', 'Aesthetic', 'Gym', 'Travel', 'Food',
+    71→    71→  'Fashion', 'Tech', 'Business', 'Education', 'Real Estate',
+    72→    72→  'Motivation', 'Minimalist', 'Cinematic', 'Cozy',
+    73→    73→];
+    74→    74→
+    75→    75→const FILE_FORMATS = [
+    76→    76→  'MP4', 'MOV', 'Canva Link', 'ZIP', 'PDF', 'PNG',
+    77→    77→  'JPG', 'PSD', 'AI', 'LUT', 'AEP', 'Other',
+    78→    78→];
+    79→    79→
+    80→    80→interface TierFeatureRow {
+    81→    81→  label: string;
+    82→    82→  values: [string, string, string];
+    83→    83→  isIncluded: [boolean, boolean, boolean];
+    84→    84→  isPreset: boolean;
+    85→    85→}
+    86→    86→
+    87→    87→const DEFAULT_TIER_NAMES: [string, string, string] = ['Starter Pack', 'Pro Bundle', 'Ultimate Vault'];
+    88→    88→
+    89→    89→const PRESET_FEATURES: TierFeatureRow[] = [
+    90→    90→  { label: 'Asset Count / Quantity', values: ['', '', ''], isIncluded: [true, true, true], isPreset: true },
+    91→    91→  { label: 'Resolution / Quality', values: ['', '', ''], isIncluded: [true, true, true], isPreset: true },
+    92→    92→  { label: 'License Type', values: ['', '', ''], isIncluded: [true, true, true], isPreset: true },
+    93→    93→  { label: 'Instant Download', values: ['Yes', 'Yes', 'Yes'], isIncluded: [true, true, true], isPreset: true },
+    94→    94→];
+    95→    95→
+    96→    96→const STEP_LABELS = ['Item Type & Category', 'Listing Metadata & SEO', 'Packages & Pricing', 'Media & Delivery'];
+    97→    97→
+    98→    98→const slideVariants = {
+    99→    99→  enter: (direction: number) => ({ x: direction > 0 ? 300 : -300, opacity: 0 }),
+   100→   100→  center: { x: 0, opacity: 1 },
+   101→   101→  exit: (direction: number) => ({ x: direction > 0 ? -300 : 300, opacity: 0 }),
+   102→   102→};
+   103→   103→
+   104→   104→// --- Component ---
+   105→   105→
+   106→   106→export default function CreateProductWizard() {
+   107→   107→  const { currentUser, setView } = useAppStore();
+   108→   108→
+   109→   109→  // Step state
+   110→   110→  const [currentStep, setCurrentStep] = useState(0);
+   111→   111→  const [direction, setDirection] = useState(1);
+   112→   112→  const [showReview, setShowReview] = useState(false);
+   113→   113→  const [previewOpen, setPreviewOpen] = useState(false);
+   114→   114→  const [isSubmitting, setIsSubmitting] = useState(false);
+   115→   115→
+   116→   116→  // Categories
+   117→   117→  const [categories, setCategories] = useState<Category[]>([]);
+   118→   118→
+   119→   119→  // Step 1
+   120→   120→  const [listingType, setListingType] = useState<'single' | 'bundle' | ''>('');
+   121→   121→  const [selectedCategory, setSelectedCategory] = useState('');
+   122→   122→  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+   123→   123→  const [customTagInput, setCustomTagInput] = useState('');
+   124→   124→  const [licenseType, setLicenseType] = useState('');
+   125→   125→
+   126→   126→  // Step 2
+   127→   127→  const [formTitle, setFormTitle] = useState('');
+   128→   128→  const [formDescription, setFormDescription] = useState('');
+   129→   129→  const [fileFormats, setFileFormats] = useState<string[]>([]);
+   130→   130→
+   131→   131→  // Step 3
+   132→   132→  const [packageMode, setPackageMode] = useState<'flat' | 'tiered'>('flat');
+   133→   133→  const [flatPrice, setFlatPrice] = useState('');
+   134→   134→  const [tierNames, setTierNames] = useState<[string, string, string]>([...DEFAULT_TIER_NAMES]);
+   135→   135→  const [tierPrices, setTierPrices] = useState<[string, string, string]>(['', '', '']);
+   136→   136→  const [tierFeatures, setTierFeatures] = useState<TierFeatureRow[]>(PRESET_FEATURES.map(f => ({ ...f, values: [...f.values] as [string, string, string], isIncluded: [...f.isIncluded] as [boolean, boolean, boolean] })));
+   137→   137→
+   138→   138→  // Step 4
+   139→   139→  const [galleryInput, setGalleryInput] = useState('');
+   140→   140→  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+   141→   141→  const [videoUrl, setVideoUrl] = useState('');
+   142→   142→  const [deliveryType, setDeliveryType] = useState<'direct' | 'external'>('');
+   143→   143→  const [deliverableUrl, setDeliverableUrl] = useState('');
+   144→   144→
+   145→   145→  // Validation errors
+   146→   146→  const [errors, setErrors] = useState<Record<string, string>>({});
+   147→   147→
+   148→   148→  // Fetch categories on mount
+   149→   149→  useEffect(() => {
+   150→   150→    fetch('/api/categories')
+   151→   151→      .then((res) => res.json())
+   152→   152→      .then((data) => {
+   153→   153→        if (Array.isArray(data)) setCategories(data);
+   154→   154→      })
+   155→   155→      .catch(() => {});
+   156→   156→  }, []);
+   157→   157→
+   158→   158→  // Clear error on field change
+   159→   159→  const clearError = useCallback((field: string) => {
+   160→   160→    setErrors((prev) => {
+   161→   161→      const next = { ...prev };
+   162→   162→      delete next[field];
+   163→   163→      return next;
+   164→   164→    });
+   165→   165→  }, []);
+   166→   166→
+   167→   167→  // --- Validation ---
+   168→   168→  const validateStep = useCallback(
+   169→   169→    (step: number): boolean => {
+   170→   170→      const newErrors: Record<string, string> = {};
+   171→   171→
+   172→   172→      if (step === 0) {
+   173→   173→        if (!listingType) newErrors.listingType = 'Please select a listing type';
+   174→   174→        if (!selectedCategory) newErrors.category = 'Please select a category';
+   175→   175→        if (!licenseType) newErrors.licenseType = 'Please select a license type';
+   176→   176→      } else if (step === 1) {
+   177→   177→        if (!formTitle || formTitle.length < 10) newErrors.title = 'Title must be at least 10 characters';
+   178→   178→        if (!formDescription || formDescription.length < 30) newErrors.description = 'Description must be at least 30 characters';
+   179→   179→      } else if (step === 2) {
+   180→   180→        if (packageMode === 'flat') {
+   181→   181→          const p = parseFloat(flatPrice);
+   182→   182→          if (!flatPrice || isNaN(p) || p <= 0) newErrors.flatPrice = 'Price must be greater than 0';
+   183→   183→        } else {
+   184→   184→          const bp = parseFloat(tierPrices[0]);
+   185→   185→          const sp = parseFloat(tierPrices[1]);
+   186→   186→          const pp = parseFloat(tierPrices[2]);
+   187→   187→          if (!tierPrices[0] || isNaN(bp) || bp <= 0) newErrors.tierBasic = 'Basic price must be greater than 0';
+   188→   188→          if (!tierPrices[1] || isNaN(sp) || sp <= 0) newErrors.tierStandard = 'Standard price must be greater than 0';
+   189→   189→          if (!tierPrices[2] || isNaN(pp) || pp <= 0) newErrors.tierPremium = 'Premium price must be greater than 0';
+   190→   190→          if (!isNaN(bp) && !isNaN(sp) && bp > 0 && sp > 0 && sp <= bp) newErrors.tierStandard = 'Standard price must be greater than Basic price';
+   191→   191→          if (!isNaN(sp) && !isNaN(pp) && sp > 0 && pp > 0 && pp <= sp) newErrors.tierPremium = 'Premium price must be greater than Standard price';
+   192→   192→        }
+   193→   193→      } else if (step === 3) {
+   194→   194→        if (galleryImages.length === 0 && !deliverableUrl) newErrors.media = 'At least one gallery image URL or a deliverable URL is required';
+   195→   195→      }
+   196→   196→
+   197→   197→      setErrors(newErrors);
+   198→   198→      return Object.keys(newErrors).length === 0;
+   199→   199→    },
+   200→   200→    [listingType, selectedCategory, licenseType, formTitle, formDescription, packageMode, flatPrice, tierPrices, galleryImages, deliverableUrl]
+   201→   201→  );
+   202→   202→
+   203→   203→  // --- Navigation ---
+   204→   204→  const goNext = useCallback(() => {
+   205→   205→    if (!validateStep(currentStep)) return;
+   206→   206→    if (currentStep === 3) {
+   207→   207→      setShowReview(true);
+   208→   208→      return;
+   209→   209→    }
+   210→   210→    setDirection(1);
+   211→   211→    setCurrentStep((s) => s + 1);
+   212→   212→  }, [currentStep, validateStep]);
+   213→   213→
+   214→   214→  const goBack = useCallback(() => {
+   215→   215→    if (showReview) {
+   216→   216→      setShowReview(false);
+   217→   217→      return;
+   218→   218→    }
+   219→   219→    if (currentStep > 0) {
+   220→   220→      setDirection(-1);
+   221→   221→      setCurrentStep((s) => s - 1);
+   222→   222→    }
+   223→   223→  }, [currentStep, showReview]);
+   224→   224→
+   225→   225→  const progressValue = useMemo(() => {
+   226→   226→    if (showReview) return 100;
+   227→   227→    return ((currentStep + 1) / 4) * 100;
+   228→   228→  }, [currentStep, showReview]);
+   229→   229→
+   230→   230→  // --- Tag handling ---
+   231→   231→  const addTag = useCallback(
+   232→   232→    (tag: string) => {
+   233→   233→      const trimmed = tag.trim();
+   234→   234→      if (trimmed && !selectedTags.includes(trimmed)) {
+   235→   235→        setSelectedTags((prev) => [...prev, trimmed]);
+   236→   236→        clearError('tags');
+   237→   237→      }
+   238→   238→    },
+   239→   239→    [selectedTags, clearError]
+   240→   240→  );
+   241→   241→
+   242→   242→  const removeTag = useCallback((tag: string) => {
+   243→   243→    setSelectedTags((prev) => prev.filter((t) => t !== tag));
+   244→   244→  }, []);
+   245→   245→
+   246→   246→  const handleTagKeyDown = useCallback(
+   247→   247→    (e: React.KeyboardEvent) => {
+   248→   248→      if (e.key === 'Enter') {
+   249→   249→        e.preventDefault();
+   250→   250→        addTag(customTagInput);
+   251→   251→        setCustomTagInput('');
+   252→   252→      }
+   253→   253→    },
+   254→   254→    [addTag, customTagInput]
+   255→   255→  );
+   256→   256→
+   257→   257→  // --- Format toggle ---
+   258→   258→  const toggleFormat = useCallback((format: string) => {
+   259→   259→    setFileFormats((prev) =>
+   260→   260→      prev.includes(format) ? prev.filter((f) => f !== format) : [...prev, format]
+   261→   261→    );
+   262→   262→  }, []);
+   263→   263→
+   264→   264→  // --- Rich text toolbar ---
+   265→   265→  const insertFormatting = useCallback(
+   266→   266→    (prefix: string, suffix: string = '') => {
+   267→   267→      const textarea = document.getElementById('wizard-description') as HTMLTextAreaElement;
+   268→   268→      if (!textarea) return;
+   269→   269→      const start = textarea.selectionStart;
+   270→   270→      const end = textarea.selectionEnd;
+   271→   271→      const selectedText = formDescription.substring(start, end);
+   272→   272→      const newText =
+   273→   273→        formDescription.substring(0, start) + prefix + selectedText + suffix + formDescription.substring(end);
+   274→   274→      setFormDescription(newText);
+   275→   275→      setTimeout(() => {
+   276→   276→        textarea.focus();
+   277→   277→        textarea.setSelectionRange(start + prefix.length, start + prefix.length + selectedText.length);
+   278→   278→      }, 0);
+   279→   279→    },
+   280→   280→    [formDescription]
+   281→   281→  );
+   282→   282→
+   283→   283→  // --- Gallery handling ---
+   284→   284→  const parseGalleryUrls = useCallback(() => {
+   285→   285→    const urls = galleryInput
+   286→   286→      .split('\n')
+   287→   287→      .map((u) => u.trim())
+   288→   288→      .filter((u) => u.length > 0 && (u.startsWith('http://') || u.startsWith('https://')));
+   289→   289→    const combined = [...galleryImages, ...urls].slice(0, 5);
+   290→   290→    setGalleryImages(combined);
+   291→   291→    setGalleryInput('');
+   292→   292→  }, [galleryInput, galleryImages]);
+   293→   293→
+   294→   294→  const removeGalleryImage = useCallback((index: number) => {
+   295→   295→    setGalleryImages((prev) => prev.filter((_, i) => i !== index));
+   296→   296→  }, []);
+   297→   297→
+   298→   298→  // --- Tier feature handling ---
+   299→   299→  const addFeatureRow = useCallback(() => {
+   300→   300→    setTierFeatures((prev) => [
+   301→   301→      ...prev,
+   302→   302→      { label: '', values: ['', '', ''], isIncluded: [true, true, true], isPreset: false },
+   303→   303→    ]);
+   304→   304→  }, []);
+   305→   305→
+   306→   306→  const removeFeatureRow = useCallback((index: number) => {
+   307→   307→    setTierFeatures((prev) => prev.filter((_, i) => i !== index));
+   308→   308→  }, []);
+   309→   309→
+   310→   310→  const updateFeatureLabel = useCallback((index: number, label: string) => {
+   311→   311→    setTierFeatures((prev) => {
+   312→   312→      const copy = [...prev];
+   313→   313→      copy[index] = { ...copy[index], label };
+   314→   314→      return copy;
+   315→   315→    });
+   316→   316→  }, []);
+   317→   317→
+   318→   318→  const updateFeatureValue = useCallback((rowIndex: number, colIndex: number, value: string) => {
+   319→   319→    setTierFeatures((prev) => {
+   320→   320→      const copy = [...prev];
+   321→   321→      const row = { ...copy[rowIndex] };
+   322→   322→      const values = [...row.values] as [string, string, string];
+   323→   323→      values[colIndex] = value;
+   324→   324→      copy[rowIndex] = { ...row, values };
+   325→   325→      return copy;
+   326→   326→    });
+   327→   327→  }, []);
+   328→   328→
+   329→   329→  const toggleFeatureIncluded = useCallback((rowIndex: number, colIndex: number) => {
+   330→   330→    setTierFeatures((prev) => {
+   331→   331→      const copy = [...prev];
+   332→   332→      const row = { ...copy[rowIndex] };
+   333→   333→      const isIncluded = [...row.isIncluded] as [boolean, boolean, boolean];
+   334→   334→      isIncluded[colIndex] = !isIncluded[colIndex];
+   335→   335→      copy[rowIndex] = { ...row, isIncluded };
+   336→   336→      return copy;
+   337→   337→    });
+   338→   338→  }, []);
+   339→   339→
+   340→   340→  const updateTierName = useCallback((index: number, name: string) => {
+   341→   341→    setTierNames((prev) => {
+   342→   342→      const copy = [...prev] as [string, string, string];
+   343→   343→      copy[index] = name;
+   344→   344→      return copy;
+   345→   345→    });
+   346→   346→  }, []);
+   347→   347→
+   348→   348→  const updateTierPrice = useCallback((index: number, price: string) => {
+   349→   349→    setTierPrices((prev) => {
+   350→   350→      const copy = [...prev] as [string, string, string];
+   351→   351→      copy[index] = price;
+   352→   352→      return copy;
+   353→   353→    });
+   354→   354→  }, []);
+   355→   355→
+   356→   356→  // --- Submission ---
+   357→   357→  const handleSubmit = useCallback(async () => {
+   358→   358→    if (!currentUser) {
+   359→   359→      toast.error('You must be logged in to submit a listing');
+   360→   360→      return;
+   361→   361→    }
+   362→   362→
+   363→   363→    setIsSubmitting(true);
+   364→   364→
+   365→   365→    const basicPrice = packageMode === 'flat' ? parseFloat(flatPrice) || 0 : parseFloat(tierPrices[0]) || 0;
+   366→   366→    const standardPrice = packageMode === 'flat' ? basicPrice : parseFloat(tierPrices[1]) || 0;
+   367→   367→    const premiumPrice = packageMode === 'flat' ? basicPrice : parseFloat(tierPrices[2]) || 0;
+   368→   368→    const slug = formTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+   369→   369→
+   370→   370→    try {
+   371→   371→      const res = await fetch('/api/products', {
+   372→   372→        method: 'POST',
+   373→   373→        headers: { 'Content-Type': 'application/json' },
+   374→   374→        body: JSON.stringify({
+   375→   375→          vendorId: currentUser.id,
+   376→   376→          categoryId: selectedCategory,
+   377→   377→          title: formTitle,
+   378→   378→          slug,
+   379→   379→          description: JSON.stringify({
+   380→   380→            description: formDescription,
+   381→   381→            listingType,
+   382→   382→            licenseType,
+   383→   383→            fileFormats,
+   384→   384→            tierFeatures,
+   385→   385→            packageMode,
+   386→   386→            tierNames,
+   387→   387→            deliveryType,
+   388→   388→          }),
+   389→   389→          priceBasic: basicPrice,
+   390→   390→          priceStandard: standardPrice,
+   391→   391→          pricePremium: premiumPrice,
+   392→   392→          previewVideoUrl: videoUrl,
+   393→   393→          previewImages: JSON.stringify(galleryImages),
+   394→   394→          downloadAssetUrl: deliverableUrl,
+   395→   395→          tags: JSON.stringify(selectedTags),
+   396→   396→        }),
+   397→   397→      });
+   398→   398→
+   399→   399→      if (!res.ok) throw new Error('Failed to submit listing');
+   400→   400→
+   401→   401→      toast.success('Listing submitted for review!');
+   402→   402→      setView('vendor-dashboard');
+   403→   403→    } catch {
+   404→   404→      toast.error('Failed to submit listing. Please try again.');
+   405→   405→    } finally {
+   406→   406→      setIsSubmitting(false);
+   407→   407→    }
+   408→   408→  }, [currentUser, packageMode, flatPrice, tierPrices, formTitle, selectedCategory, formDescription, listingType, licenseType, fileFormats, tierFeatures, tierNames, deliveryType, videoUrl, galleryImages, deliverableUrl, selectedTags, setView]);
+   409→   409→
+   410→   410→  // --- Render helpers ---
+   411→   411→
+   412→   412→  const ValidationError = ({ field }: { field: string }) => {
+   413→   413→    if (!errors[field]) return null;
+   414→   414→    return (
+   415→   415→      <div className="flex items-center gap-1.5 text-destructive text-sm mt-1.5">
+   416→   416→        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+   417→   417→        <span>{errors[field]}</span>
+   418→   418→      </div>
+   419→   419→    );
+   420→   420→  };
+   421→   421→
+   422→   422→  // --- Progress Bar ---
+   423→   423→  const renderProgressBar = () => (
+   424→   424→    <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
+   425→   425→      <div className="max-w-4xl mx-auto px-4 py-4">
+   426→   426→        <div className="flex items-center justify-between mb-3">
+   427→   427→          <h2 className="text-lg font-semibold text-foreground">
+   428→   428→            Create New Listing
+   429→   429→          </h2>
+   430→   430→          <span className="text-sm text-muted-foreground">
+   431→   431→            Step {showReview ? 4 : currentStep + 1} of 4
+   432→   432→          </span>
+   433→   433→        </div>
+   434→   434→        <div className="relative mb-4">
+   435→   435→          <Progress value={progressValue} className="h-2" />
+   436→   436→        </div>
+   437→   437→        <div className="flex items-center justify-between">
+   438→   438→          <div className="flex items-center gap-0 w-full">
+   439→   439→            {STEP_LABELS.map((label, i) => {
+   440→   440→              const isCompleted = i < (showReview ? 4 : currentStep);
+   441→   441→              const isActive = i === (showReview ? 3 : currentStep);
+   442→   442→              return (
+   443→   443→                <div key={label} className="flex items-center flex-1 last:flex-none">
+   444→   444→                  <div className="flex items-center gap-2">
+   445→   445→                    <div
+   446→   446→                      className={
+   447→   447→                        'flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold transition-colors ' +
+   448→   448→                        (isCompleted
+   449→   449→                          ? 'bg-filxel-primary text-white'
+   450→   450→                          : isActive
+   451→   451→                            ? 'bg-filxel-primary text-white'
+   452→   452→                            : 'bg-muted text-muted-foreground')
+   453→   453→                      }
+   454→   454→                    >
+   455→   455→                      {isCompleted ? <Check className="h-3.5 w-3.5" /> : i + 1}
+   456→   456→                    </div>
+   457→   457→                    <span
+   458→   458→                      className={
+   459→   459→                        'hidden sm:inline text-xs font-medium transition-colors ' +
+   460→   460→                        (isActive || isCompleted ? 'text-foreground' : 'text-muted-foreground')
+   461→   461→                      }
+   462→   462→                    >
+   463→   463→                      {label}
+   464→   464→                    </span>
+   465→   465→                  </div>
+   466→   466→                  {i < STEP_LABELS.length - 1 && (
+   467→   467→                    <div
+   468→   468→                      className={
+   469→   469→                        'flex-1 h-px mx-2 transition-colors ' +
+   470→   470→                        (i < (showReview ? 4 : currentStep) ? 'bg-filxel-primary' : 'bg-border')
+   471→   471→                      }
+   472→   472→                    />
+   473→   473→                  )}
+   474→   474→                </div>
+   475→   475→              );
+   476→   476→            })}
+   477→   477→          </div>
+   478→   478→        </div>
+   479→   479→        <div className="flex items-center justify-between mt-4">
+   480→   480→          <Button
+   481→   481→            variant="ghost"
+   482→   482→            size="sm"
+   483→   483→            onClick={goBack}
+   484→   484→            disabled={currentStep === 0 && !showReview}
+   485→   485→            className="text-muted-foreground"
+   486→   486→          >
+   487→   487→            <ArrowLeft className="h-4 w-4 mr-1" />
+   488→   488→            Back
+   489→   489→          </Button>
+   490→   490→          <div className="flex items-center gap-2">
+   491→   491→            {currentStep === 3 && !showReview && (
+   492→   492→              <Button
+   493→   493→                variant="outline"
+   494→   494→                size="sm"
+   495→   495→                onClick={() => {
+   496→   496→                  if (validateStep(3)) setShowReview(true);
+   497→   497→                }}
+   498→   498→              >
+   499→   499→                <Eye className="h-4 w-4 mr-1" />
+   500→   500→                Preview
+   501→   501→              </Button>
+   502→   502→            )}
+   503→   503→            {showReview ? (
+   504→   504→              <Button size="sm" onClick={handleSubmit} disabled={isSubmitting} className="bg-filxel-primary hover:bg-filxel-primary/90">
+   505→   505→                <Send className="h-4 w-4 mr-1" />
+   506→   506→                {isSubmitting ? 'Submitting...' : 'Submit Listing'}
+   507→   507→              </Button>
+   508→   508→            ) : (
+   509→   509→              <Button size="sm" onClick={goNext} className="bg-filxel-primary hover:bg-filxel-primary/90">
+   510→   510→                {currentStep === 3 ? 'Review & Submit' : 'Next'}
+   511→   511→                <ArrowRight className="h-4 w-4 ml-1" />
+   512→   512→              </Button>
+   513→   513→            )}
+   514→   514→          </div>
+   515→   515→        </div>
+   516→   516→      </div>
+   517→   517→    </div>
+   518→   518→  );
+   519→   519→
+   520→   520→  // --- Step 1 ---
+   521→   521→  const renderStep1 = () => (
+   522→   522→    <div className="space-y-6">
+   523→   523→      <div>
+   524→   524→        <h3 className="text-xl font-semibold text-foreground mb-1">Item Type & Category</h3>
+   525→   525→        <p className="text-sm text-muted-foreground">Choose what you are selling and where it fits.</p>
+   526→   526→      </div>
+   527→   527→
+   528→   528→      {/* Listing Type */}
+   529→   529→      <div>
+   530→   530→        <Label className="text-sm font-medium mb-3 block">Listing Type</Label>
+   531→   531→        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   532→   532→          <Card
+   533→   533→            className={
+   534→   534→              'cursor-pointer transition-all hover:shadow-md ' +
+   535→   535→              (listingType === 'single'
+   536→   536→                ? 'border-filxel-primary ring-2 ring-filxel-primary/20'
+   537→   537→                : 'border-border hover:border-filxel-primary/40')
+   538→   538→            }
+   539→   539→            onClick={() => { setListingType('single'); clearError('listingType'); }}
+   540→   540→          >
+   541→   541→            <CardContent className="p-4 flex items-start gap-3">
+   542→   542→              <div className={
+   543→   543→                'flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ' +
+   544→   544→                (listingType === 'single' ? 'bg-filxel-primary/10 text-filxel-primary' : 'bg-muted text-muted-foreground')
+   545→   545→              }>
+   546→   546→                <FileText className="h-5 w-5" />
+   547→   547→              </div>
+   548→   548→              <div>
+   549→   549→                <p className="font-medium text-sm">Single Digital Asset</p>
+   550→   550→                <p className="text-xs text-muted-foreground mt-0.5">One specific template, preset, or asset</p>
+   551→   551→              </div>
+   552→   552→            </CardContent>
+   553→   553→          </Card>
+   554→   554→          <Card
+   555→   555→            className={
+   556→   556→              'cursor-pointer transition-all hover:shadow-md ' +
+   557→   557→              (listingType === 'bundle'
+   558→   558→                ? 'border-filxel-primary ring-2 ring-filxel-primary/20'
+   559→   559→                : 'border-border hover:border-filxel-primary/40')
+   560→   560→            }
+   561→   561→            onClick={() => { setListingType('bundle'); clearError('listingType'); }}
+   562→   562→          >
+   563→   563→            <CardContent className="p-4 flex items-start gap-3">
+   564→   564→              <div className={
+   565→   565→                'flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ' +
+   566→   566→                (listingType === 'bundle' ? 'bg-filxel-primary/10 text-filxel-primary' : 'bg-muted text-muted-foreground')
+   567→   567→              }>
+   568→   568→                <Package className="h-5 w-5" />
+   569→   569→              </div>
+   570→   570→              <div>
+   571→   571→                <p className="font-medium text-sm">Digital Bundle / Vault</p>
+   572→   572→                <p className="text-xs text-muted-foreground mt-0.5">50+ clips, mega kit, or collection</p>
+   573→   573→              </div>
+   574→   574→            </CardContent>
+   575→   575→          </Card>
+   576→   576→        </div>
+   577→   577→        <ValidationError field="listingType" />
+   578→   578→      </div>
+   579→   579→
+   580→   580→      {/* Category Select */}
+   581→   581→      <div>
+   582→   582→        <Label htmlFor="category" className="text-sm font-medium mb-2 block">Category</Label>
+   583→   583→        <Select value={selectedCategory} onValueChange={(v) => { setSelectedCategory(v); clearError('category'); }}>
+   584→   584→          <SelectTrigger id="category" className="w-full">
+   585→   585→            <SelectValue placeholder="Select a category" />
+   586→   586→          </SelectTrigger>
+   587→   587→          <SelectContent>
+   588→   588→            {categories.map((cat) => (
+   589→   589→              <SelectItem key={cat.id} value={cat.id}>
+   590→   590→                {cat.name}
+   591→   591→              </SelectItem>
+   592→   592→            ))}
+   593→   593→          </SelectContent>
+   594→   594→        </Select>
+   595→   595→        <ValidationError field="category" />
+   596→   596→      </div>
+   597→   597→
+   598→   598→      {/* Niche Tags */}
+   599→   599→      <div>
+   600→   600→        <Label className="text-sm font-medium mb-2 block">
+   601→   601→          <Tag className="h-3.5 w-3.5 inline mr-1.5" />
+   602→   602→          Niche Tags
+   603→   603→        </Label>
+   604→   604→        <div className="flex flex-wrap gap-2 mb-3">
+   605→   605→          {NICHE_TAGS.map((tag) => {
+   606→   606→            const isSelected = selectedTags.includes(tag);
+   607→   607→            return (
+   608→   608→              <Badge
+   609→   609→                key={tag}
+   610→   610→                variant={isSelected ? 'default' : 'outline'}
+   611→   611→                className={
+   612→   612→                  'cursor-pointer transition-colors text-sm px-3 py-1 ' +
+   613→   613→                  (isSelected ? 'bg-filxel-accent/10 text-filxel-primary hover:bg-filxel-accent/20 border-filxel-primary/30' : 'hover:bg-muted')
+   614→   614→                }
+   615→   615→                onClick={() => (isSelected ? removeTag(tag) : addTag(tag))}
+   616→   616→              >
+   617→   617→                {tag}
+   618→   618→                {isSelected && <X className="h-3 w-3 ml-1" />}
+   619→   619→              </Badge>
+   620→   620→            );
+   621→   621→          })}
+   622→   622→        </div>
+   623→   623→        <div className="flex items-center gap-2">
+   624→   624→          <Input
+   625→   625→            placeholder="Add custom tag..."
+   626→   626→            value={customTagInput}
+   627→   627→            onChange={(e) => setCustomTagInput(e.target.value)}
+   628→   628→            onKeyDown={handleTagKeyDown}
+   629→   629→            className="max-w-xs"
+   630→   630→          />
+   631→   631→          <Button
+   632→   632→            type="button"
+   633→   633→            variant="outline"
+   634→   634→            size="sm"
+   635→   635→            onClick={() => { addTag(customTagInput); setCustomTagInput(''); }}
+   636→   636→          >
+   637→   637→            <Plus className="h-3.5 w-3.5" />
+   638→   638→          </Button>
+   639→   639→        </div>
+   640→   640→        {selectedTags.length > 0 && (
+   641→   641→          <div className="flex flex-wrap gap-1.5 mt-2">
+   642→   642→            {selectedTags.map((tag) => (
+   643→   643→              <Badge key={tag} className="bg-filxel-accent/10 text-filxel-primary border-filxel-primary/30 text-xs">
+   644→   644→                {tag}
+   645→   645→                <button
+   646→   646→                  type="button"
+   647→   647→                  onClick={() => removeTag(tag)}
+   648→   648→                  className="ml-1 hover:text-destructive"
+   649→   649→                  aria-label={`Remove ${tag}`}
+   650→   650→                >
+   651→   651→                  <X className="h-3 w-3" />
+   652→   652→                </button>
+   653→   653→              </Badge>
+   654→   654→            ))}
+   655→   655→          </div>
+   656→   656→        )}
+   657→   657→      </div>
+   658→   658→
+   659→   659→      {/* License Type */}
+   660→   660→      <div>
+   661→   661→        <Label className="text-sm font-medium mb-3 block">License Type</Label>
+   662→   662→        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+   663→   663→          {(
+   664→   664→            [
+   665→   665→              { key: 'personal', icon: User, label: 'Personal Use Only' },
+   666→   666→              { key: 'commercial', icon: Briefcase, label: 'Commercial Use (Standard)' },
+   667→   667→              { key: 'plr', icon: RefreshCw, label: 'PLR - Private Label Rights' },
+   668→   668→              { key: 'mrr', icon: Repeat, label: 'MRR - Master Resell Rights' },
+   669→   669→            ] as const
+   670→   670→          ).map(({ key, icon: Icon, label }) => (
+   671→   671→            <Card
+   672→   672→              key={key}
+   673→   673→              className={
+   674→   674→                'cursor-pointer transition-all hover:shadow-sm ' +
+   675→   675→                (licenseType === key
+   676→   676→                  ? 'border-filxel-primary bg-filxel-primary/5'
+   677→   677→                  : 'border-border hover:border-filxel-primary/40')
+   678→   678→              }
+   679→   679→              onClick={() => { setLicenseType(key); clearError('licenseType'); }}
+   680→   680→            >
+   681→   681→              <CardContent className="p-3 flex items-center gap-3">
+   682→   682→                <div className={
+   683→   683→                  'flex items-center justify-center w-9 h-9 rounded-lg shrink-0 ' +
+   684→   684→                  (licenseType === key ? 'bg-filxel-primary/10 text-filxel-primary' : 'bg-muted text-muted-foreground')
+   685→   685→                }>
+   686→   686→                  <Icon className="h-4 w-4" />
+   687→   687→                </div>
+   688→   688→                <span className="text-sm font-medium">{label}</span>
+   689→   689→              </CardContent>
+   690→   690→            </Card>
+   691→   691→          ))}
+   692→   692→        </div>
+   693→   693→        <ValidationError field="licenseType" />
+   694→   694→      </div>
+   695→   695→    </div>
+   696→   696→  );
+   697→   697→
+   698→   698→  // --- Step 2 ---
+   699→   699→  const renderStep2 = () => (
+   700→   700→    <div className="space-y-6">
+   701→   701→      <div>
+   702→   702→        <h3 className="text-xl font-semibold text-foreground mb-1">Listing Metadata & SEO</h3>
+   703→   703→        <p className="text-sm text-muted-foreground">Optimize your listing for search and conversions.</p>
+   704→   704→      </div>
+   705→   705→
+   706→   706→      {/* Title */}
+   707→   707→      <div>
+   708→   708→        <Label htmlFor="title" className="text-sm font-medium mb-2 block">Product Title</Label>
+   709→   709→        <Input
+   710→   710→          id="title"
+   711→   711→          placeholder="e.g., Luxury Aesthetic Faceless Video Vault - 4K Quality"
+   712→   712→          value={formTitle}
+   713→   713→          onChange={(e) => { setFormTitle(e.target.value); clearError('title'); }}
+   714→   714→        />
+   715→   715→        <div className="flex items-center justify-between mt-1.5">
+   716→   716→          <ValidationError field="title" />
+   717→   717→          <span className={"text-xs ml-auto " + (formTitle.length >= 10 ? "text-muted-foreground" : "text-muted-foreground/60")}>
+   718→   718→            {formTitle.length} chars (min 10)
+   719→   719→          </span>
+   720→   720→        </div>
+   721→   721→      </div>
+   722→   722→
+   723→   723→      {/* Description with toolbar */}
+   724→   724→      <div>
+   725→   725→        <Label htmlFor="wizard-description" className="text-sm font-medium mb-2 block">Description</Label>
+   726→   726→        <div className="border rounded-lg overflow-hidden">
+   727→   727→          <div className="flex items-center gap-1 px-3 py-2 bg-muted/50 border-b">
+   728→   728→            <button
+   729→   729→              type="button"
+   730→   730→              onClick={() => insertFormatting('**', '**')}
+   731→   731→              className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+   732→   732→              title="Bold"
+   733→   733→            >
+   734→   734→              <Bold className="h-4 w-4" />
+   735→   735→            </button>
+   736→   736→            <button
+   737→   737→              type="button"
+   738→   738→              onClick={() => insertFormatting('*', '*')}
+   739→   739→              className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+   740→   740→              title="Italic"
+   741→   741→            >
+   742→   742→              <Italic className="h-4 w-4" />
+   743→   743→            </button>
+   744→   744→            <div className="w-px h-5 bg-border mx-1" />
+   745→   745→            <button
+   746→   746→              type="button"
+   747→   747→              onClick={() => insertFormatting('- ', '')}
+   748→   748→              className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+   749→   749→              title="Bullet List"
+   750→   750→            >
+   751→   751→              <List className="h-4 w-4" />
+   752→   752→            </button>
+   753→   753→            <button
+   754→   754→              type="button"
+   755→   755→              onClick={() => insertFormatting('1. ', '')}
+   756→   756→              className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+   757→   757→              title="Numbered List"
+   758→   758→            >
+   759→   759→              <ListOrdered className="h-4 w-4" />
+   760→   760→            </button>
+   761→   761→          </div>
+   762→   762→          <Textarea
+   763→   763→            id="wizard-description"
+   764→   764→            placeholder="Describe your product in detail. Include what the buyer gets, how they can use it, and why it's valuable..."
+   765→   765→            value={formDescription}
+   766→   766→            onChange={(e) => { setFormDescription(e.target.value); clearError('description'); }}
+   767→   767→            className="min-h-[180px] border-0 focus-visible:ring-0 resize-y"
+   768→   768→          />
+   769→   769→        </div>
+   770→   770→        <div className="flex items-center justify-between mt-1.5">
+   771→   771→          <ValidationError field="description" />
+   772→   772→          <span className={"text-xs ml-auto " + (formDescription.length >= 30 ? "text-muted-foreground" : "text-muted-foreground/60")}>
+   773→   773→            {formDescription.length} chars (min 30)
+   774→   774→          </span>
+   775→   775→        </div>
+   776→   776→      </div>
+   777→   777→
+   778→   778→      {/* File Formats */}
+   779→   779→      <div>
+   780→   780→        <Label className="text-sm font-medium mb-3 block">File Formats</Label>
+   781→   781→        <div className="flex flex-wrap gap-2">
+   782→   782→          {FILE_FORMATS.map((format) => {
+   783→   783→            const isChecked = fileFormats.includes(format);
+   784→   784→            return (
+   785→   785→              <label
+   786→   786→                key={format}
+   787→   787→                className={
+   788→   788→                  'flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer transition-all text-sm ' +
+   789→   789→                  (isChecked
+   790→   790→                    ? 'border-filxel-primary bg-filxel-primary/5 text-filxel-primary'
+   791→   791→                    : 'border-border hover:border-filxel-primary/40 text-muted-foreground')
+   792→   792→                }
+   793→   793→              >
+   794→   794→                <Checkbox
+   795→   795→                  checked={isChecked}
+   796→   796→                  onCheckedChange={() => toggleFormat(format)}
+   797→   797→                />
+   798→   798→                {format}
+   799→   799→              </label>
+   800→   800→            );
+   801→   801→          })}
+   802→   802→        </div>
+   803→   803→      </div>
+   804→   804→    </div>
+   805→   805→  );
+   806→   806→
+   807→   807→  // --- Step 3 ---
+   808→   808→  const renderStep3 = () => (
+   809→   809→    <div className="space-y-6">
+   810→   810→      <div>
+   811→   811→        <h3 className="text-xl font-semibold text-foreground mb-1">Packages & Pricing</h3>
+   812→   812→        <p className="text-sm text-muted-foreground">Set up your pricing structure for buyers.</p>
+   813→   813→      </div>
+   814→   814→
+   815→   815→      {/* Package Mode Toggle */}
+   816→   816→      <div className="flex items-center gap-3">
+   817→   817→        <Label htmlFor="package-mode" className={"text-sm font-medium " + (packageMode === 'flat' ? 'text-foreground' : 'text-muted-foreground')}>
+   818→   818→          Single Flat Price
+   819→   819→        </Label>
+   820→   820→        <Switch
+   821→   821→          id="package-mode"
+   822→   822→          checked={packageMode === 'tiered'}
+   823→   823→          onCheckedChange={(checked) => setPackageMode(checked ? 'tiered' : 'flat')}
+   824→   824→        />
+   825→   825→        <Label className={"text-sm font-medium " + (packageMode === 'tiered' ? 'text-foreground' : 'text-muted-foreground')}>
+   826→   826→          3-Tier Packages
+   827→   827→        </Label>
+   828→   828→      </div>
+   829→   829→
+   830→   830→      {packageMode === 'flat' ? (
+   831→   831→        <div className="max-w-xs">
+   832→   832→          <Label htmlFor="flat-price" className="text-sm font-medium mb-2 block">Price</Label>
+   833→   833→          <div className="relative">
+   834→   834→            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   835→   835→            <Input
+   836→   836→              id="flat-price"
+   837→   837→              type="number"
+   838→   838→              min="0"
+   839→   839→              step="0.01"
+   840→   840→              placeholder="0.00"
+   841→   841→              value={flatPrice}
+   842→   842→              onChange={(e) => { setFlatPrice(e.target.value); clearError('flatPrice'); }}
+   843→   843→              className="pl-9"
+   844→   844→            />
+   845→   845→          </div>
+   846→   846→          <ValidationError field="flatPrice" />
+   847→   847→        </div>
+   848→   848→      ) : (
+   849→   849→        <div className="space-y-4">
+   850→   850→          {/* Tier Headers */}
+   851→   851→          <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-end">
+   852→   852→            <div className="text-xs font-medium text-muted-foreground">Feature</div>
+   853→   853→            {tierNames.map((name, i) => (
+   854→   854→              <div key={i} className="relative">
+   855→   855→                <Input
+   856→   856→                  value={name}
+   857→   857→                  onChange={(e) => updateTierName(i, e.target.value)}
+   858→   858→                  className={
+   859→   859→                    'text-sm font-semibold text-center pr-2 ' +
+   860→   860→                    (i === 1 ? 'border-filxel-primary/30 bg-filxel-primary/5' : '')
+   861→   861→                  }
+   862→   862→                />
+   863→   863→                {i === 1 && (
+   864→   864→                  <Badge className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] px-1.5 py-0 bg-filxel-primary text-white">
+   865→   865→                    Recommended
+   866→   866→                  </Badge>
+   867→   867→                )}
+   868→   868→              </div>
+   869→   869→            ))}
+   870→   870→            <div />
+   871→   871→          </div>
+   872→   872→
+   873→   873→          {/* Tier Prices */}
+   874→   874→          <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-center">
+   875→   875→            <div className="text-xs font-medium text-muted-foreground">Price</div>
+   876→   876→            {tierPrices.map((price, i) => (
+   877→   877→              <div key={i} className="relative">
+   878→   878→                <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+   879→   879→                <Input
+   880→   880→                  type="number"
+   881→   881→                  min="0"
+   882→   882→                  step="0.01"
+   883→   883→                  placeholder="0.00"
+   884→   884→                  value={price}
+   885→   885→                  onChange={(e) => {
+   886→   886→                    updateTierPrice(i, e.target.value);
+   887→   887→                    clearError(i === 0 ? 'tierBasic' : i === 1 ? 'tierStandard' : 'tierPremium');
+   888→   888→                  }}
+   889→   889→                  className={
+   890→   890→                    'pl-7 text-sm text-center ' +
+   891→   891→                    (i === 1 ? 'border-filxel-primary/30 bg-filxel-primary/5' : '')
+   892→   892→                  }
+   893→   893→                />
+   894→   894→                {i === 0 && <ValidationError field="tierBasic" />}
+   895→   895→                {i === 1 && <ValidationError field="tierStandard" />}
+   896→   896→                {i === 2 && <ValidationError field="tierPremium" />}
+   897→   897→              </div>
+   898→   898→            ))}
+   899→   899→            <div />
+   900→   900→          </div>
+   901→   901→
+   902→   902→          {/* Feature Rows */}
+   903→   903→          <div className="border rounded-lg overflow-hidden">
+   904→   904→            {tierFeatures.map((row, rowIndex) => (
+   905→   905→              <div
+   906→   906→                key={rowIndex}
+   907→   907→                className={
+   908→   908→                  'grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-center p-2 ' +
+   909→   909→                  (rowIndex % 2 === 0 ? 'bg-muted/30' : '') +
+   910→   910→                  (rowIndex === 0 ? ' border-b' : '')
+   911→   911→                }
+   912→   912→              >
+   913→   913→                <Input
+   914→   914→                  value={row.label}
+   915→   915→                  onChange={(e) => updateFeatureLabel(rowIndex, e.target.value)}
+   916→   916→                  placeholder="Feature name"
+   917→   917→                  className="text-sm h-8"
+   918→   918→                  disabled={row.isPreset}
+   919→   919→                />
+   920→   920→                {row.values.map((val, colIndex) => (
+   921→   921→                  <div key={colIndex} className="flex items-center gap-1">
+   922→   922→                    {row.isPreset ? (
+   923→   923→                      <Input
+   924→   924→                        value={val}
+   925→   925→                        onChange={(e) => updateFeatureValue(rowIndex, colIndex, e.target.value)}
+   926→   926→                        placeholder="-"
+   927→   927→                        className={
+   928→   928→                          'text-sm h-8 text-center ' +
+   929→   929→                          (colIndex === 1 ? 'border-filxel-primary/30 bg-filxel-primary/5' : '')
+   930→   930→                        }
+   931→   931→                      />
+   932→   932→                    ) : (
+   933→   933→                      <div className="flex items-center w-full gap-1">
+   934→   934→                        <button
+   935→   935→                          type="button"
+   936→   936→                          onClick={() => toggleFeatureIncluded(rowIndex, colIndex)}
+   937→   937→                          className={
+   938→   938→                            'flex items-center justify-center w-6 h-6 rounded-full border shrink-0 transition-colors ' +
+   939→   939→                            (row.isIncluded[colIndex]
+   940→   940→                              ? 'bg-filxel-accent/10 border-filxel-primary/30 text-filxel-primary'
+   941→   941→                              : 'border-border text-muted-foreground/40')
+   942→   942→                          }
+   943→   943→                          title={row.isIncluded[colIndex] ? 'Included' : 'Excluded'}
+   944→   944→                        >
+   945→   945→                          {row.isIncluded[colIndex] ? (
+   946→   946→                            <Check className="h-3 w-3" />
+   947→   947→                          ) : (
+   948→   948→                            <Minus className="h-3 w-3" />
+   949→   949→                          )}
+   950→   950→                        </button>
+   951→   951→                        <Input
+   952→   952→                          value={val}
+   953→   953→                          onChange={(e) => updateFeatureValue(rowIndex, colIndex, e.target.value)}
+   954→   954→                          placeholder="-"
+   955→   955→                          className={
+   956→   956→                            'text-sm h-8 text-center flex-1 ' +
+   957→   957→                            (colIndex === 1 ? 'border-filxel-primary/30 bg-filxel-primary/5' : '')
+   958→   958→                          }
+   959→   959→                        />
+   960→   960→                      </div>
+   961→   961→                    )}
+   962→   962→                  </div>
+   963→   963→                ))}
+   964→   964→                {!row.isPreset && (
+   965→   965→                  <button
+   966→   966→                    type="button"
+   967→   967→                    onClick={() => removeFeatureRow(rowIndex)}
+   968→   968→                    className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+   969→   969→                    aria-label="Remove feature"
+   970→   970→                  >
+   971→   971→                    <Trash2 className="h-4 w-4" />
+   972→   972→                  </button>
+   973→   973→                )}
+   974→   974→              </div>
+   975→   975→            ))}
+   976→   976→          </div>
+   977→   977→
+   978→   978→          <Button
+   979→   979→            type="button"
+   980→   980→            variant="outline"
+   981→   981→            size="sm"
+   982→   982→            onClick={addFeatureRow}
+   983→   983→            className="w-full border-dashed"
+   984→   984→          >
+   985→   985→            <Plus className="h-4 w-4 mr-1" />
+   986→   986→            Add Feature
+   987→   987→          </Button>
+   988→   988→        </div>
+   989→   989→      )}
+   990→   990→    </div>
+   991→   991→  );
+   992→   992→
+   993→   993→  // --- Step 4 ---
+   994→   994→  const renderStep4 = () => (
+   995→   995→    <div className="space-y-6">
+   996→   996→      <div>
+   997→   997→        <h3 className="text-xl font-semibold text-foreground mb-1">Media, Demos & File Delivery</h3>
+   998→   998→        <p className="text-sm text-muted-foreground">Add visuals and delivery info for your listing.</p>
+   999→   999→      </div>
+  1000→  1000→
+  1001→  1001→      {/* Thumbnail & Gallery */}
+  1002→  1002→      <div>
+  1003→  1003→        <Label className="text-sm font-medium mb-3 block">
+  1004→  1004→          <ImageIcon className="h-3.5 w-3.5 inline mr-1.5" />
+  1005→  1005→          Thumbnail & Gallery
+  1006→  1006→        </Label>
+  1007→  1007→        <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-filxel-primary/40 transition-colors">
+  1008→  1008→          <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+  1009→  1009→          <p className="text-sm text-muted-foreground mb-1">Drag & drop images here</p>
+  1010→  1010→          <p className="text-xs text-muted-foreground/60 mb-3">or add image URLs below (one per line, up to 5)</p>
+  1011→  1011→          <Textarea
+  1012→  1012→            placeholder={"https://example.com/image1.jpg\nhttps://example.com/image2.jpg"}
+  1013→  1013→            value={galleryInput}
+  1014→  1014→            onChange={(e) => setGalleryInput(e.target.value)}
+  1015→  1015→            className="min-h-[60px] text-sm"
+  1016→  1016→            rows={2}
+  1017→  1017→          />
+  1018→  1018→          <Button
+  1019→  1019→            type="button"
+  1020→  1020→            variant="outline"
+  1021→  1021→            size="sm"
+  1022→  1022→            onClick={parseGalleryUrls}
+  1023→  1023→            className="mt-2"
+  1024→  1024→          >
+  1025→  1025→            <Plus className="h-3.5 w-3.5 mr-1" />
+  1026→  1026→            Add Images
+  1027→  1027→          </Button>
+  1028→  1028→        </div>
+  1029→  1029→
+  1030→  1030→        {/* Preview Grid */}
+  1031→  1031→        {galleryImages.length > 0 && (
+  1032→  1032→          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mt-4">
+  1033→  1033→            {galleryImages.map((url, i) => (
+  1034→  1034→              <div key={i} className="relative group aspect-square rounded-lg border overflow-hidden bg-muted">
+  1035→  1035→                {url.match(/\.(png|jpg|jpeg|gif|webp|svg)/i) ? (
+  1036→  1036→                  <img
+  1037→  1037→                    src={url}
+  1038→  1038→                    alt={`Preview ${i + 1}`}
+  1039→  1039→                    className="w-full h-full object-cover"
+  1040→  1040→                    onError={(e) => {
+  1041→  1041→                      (e.target as HTMLImageElement).style.display = 'none';
+  1042→  1042→                      (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
+  1043→  1043→                    }}
+  1044→  1044→                  />
+  1045→  1045→                ) : null}
+  1046→  1046→                <div className={
+  1047→  1047→                  'absolute inset-0 flex items-center justify-center bg-muted ' +
+  1048→  1048→                  (url.match(/\.(png|jpg|jpeg|gif|webp|svg)/i) ? 'hidden' : '')
+  1049→  1049→                }>
+  1050→  1050→                  <ImageIcon className="h-6 w-6 text-muted-foreground" />
+  1051→  1051→                </div>
+  1052→  1052→                <button
+  1053→  1053→                  type="button"
+  1054→  1054→                  onClick={() => removeGalleryImage(i)}
+  1055→  1055→                  className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10"
+  1056→  1056→                  aria-label={`Remove image ${i + 1}`}
+  1057→  1057→                >
+  1058→  1058→                  <X className="h-3 w-3 text-muted-foreground" />
+  1059→  1059→                </button>
+  1060→  1060→              </div>
+  1061→  1061→            ))}
+  1062→  1062→          </div>
+  1063→  1063→        )}
+  1064→  1064→      </div>
+  1065→  1065→
+  1066→  1066→      {/* Video Preview Demo */}
+  1067→  1067→      <div>
+  1068→  1068→        <Label htmlFor="video-url" className="text-sm font-medium mb-2 block">
+  1069→  1069→          <Play className="h-3.5 w-3.5 inline mr-1.5" />
+  1070→  1070→          Video Preview Demo
+  1071→  1071→        </Label>
+  1072→  1072→        <div className="relative">
+  1073→  1073→          <Play className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+  1074→  1074→          <Input
+  1075→  1075→            id="video-url"
+  1076→  1076→            placeholder="https://youtube.com/watch?v=... or direct MP4 link"
+  1077→  1077→            value={videoUrl}
+  1078→  1078→            onChange={(e) => setVideoUrl(e.target.value)}
+  1079→  1079→            className="pl-9"
+  1080→  1080→          />
+  1081→  1081→        </div>
+  1082→  1082→      </div>
+  1083→  1083→
+  1084→  1084→      {/* Deliverable File */}
+  1085→  1085→      <div>
+  1086→  1086→        <Label className="text-sm font-medium mb-3 block">Master Deliverable File</Label>
+  1087→  1087→        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1088→  1088→          <Card
+  1089→  1089→            className={
+  1090→  1090→              'cursor-pointer transition-all hover:shadow-sm ' +
+  1091→  1091→              (deliveryType === 'direct'
+  1092→  1092→                ? 'border-filxel-primary ring-2 ring-filxel-primary/20'
+  1093→  1093→                : 'border-border hover:border-filxel-primary/40')
+  1094→  1094→            }
+  1095→  1095→            onClick={() => { setDeliveryType('direct'); clearError('media'); }}
+  1096→  1096→          >
+  1097→  1097→            <CardContent className="p-4 flex items-start gap-3">
+  1098→  1098→              <div className={
+  1099→  1099→                'flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ' +
+  1100→  1100→                (deliveryType === 'direct' ? 'bg-filxel-primary/10 text-filxel-primary' : 'bg-muted text-muted-foreground')
+  1101→  1101→              }>
+  1102→  1102→                <Link className="h-5 w-5" />
+  1103→  1103→              </div>
+  1104→  1104→              <div className="flex-1">
+  1105→  1105→                <p className="font-medium text-sm">Direct File URL</p>
+  1106→  1106→                <p className="text-xs text-muted-foreground mt-0.5">ZIP or download link</p>
+  1107→  1107→              </div>
+  1108→  1108→            </CardContent>
+  1109→  1109→          </Card>
+  1110→  1110→          <Card
+  1111→  1111→            className={
+  1112→  1112→              'cursor-pointer transition-all hover:shadow-sm ' +
+  1113→  1113→              (deliveryType === 'external'
+  1114→  1114→                ? 'border-filxel-primary ring-2 ring-filxel-primary/20'
+  1115→  1115→                : 'border-border hover:border-filxel-primary/40')
+  1116→  1116→            }
+  1117→  1117→            onClick={() => { setDeliveryType('external'); clearError('media'); }}
+  1118→  1118→          >
+  1119→  1119→            <CardContent className="p-4 flex items-start gap-3">
+  1120→  1120→              <div className={
+  1121→  1121→                'flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ' +
+  1122→  1122→                (deliveryType === 'external' ? 'bg-filxel-primary/10 text-filxel-primary' : 'bg-muted text-muted-foreground')
+  1123→  1123→              }>
+  1124→  1124→                <ExternalLink className="h-5 w-5" />
+  1125→  1125→              </div>
+  1126→  1126→              <div className="flex-1">
+  1127→  1127→                <p className="font-medium text-sm">External Drive Link</p>
+  1128→  1128→                <p className="text-xs text-muted-foreground mt-0.5">Google Drive / Notion link</p>
+  1129→  1129→              </div>
+  1130→  1130→            </CardContent>
+  1131→  1131→          </Card>
+  1132→  1132→        </div>
+  1133→  1133→
+  1134→  1134→        {deliveryType && (
+  1135→  1135→          <div className="mt-3">
+  1136→  1136→            <Input
+  1137→  1137→              placeholder={deliveryType === 'direct' ? 'https://example.com/product-vault.zip' : 'https://drive.google.com/drive/folders/...'}
+  1138→  1138→              value={deliverableUrl}
+  1139→  1139→              onChange={(e) => { setDeliverableUrl(e.target.value); clearError('media'); }}
+  1140→  1140→            />
+  1141→  1141→          </div>
+  1142→  1142→        )}
+  1143→  1143→        <ValidationError field="media" />
+  1144→  1144→      </div>
+  1145→  1145→    </div>
+  1146→  1146→  );
+  1147→  1147→
+  1148→  1148→  // --- Review Panel ---
+  1149→  1149→  const renderReview = () => {
+  1150→  1150→    const categoryName = categories.find((c) => c.id === selectedCategory)?.name || selectedCategory;
+  1151→  1151→    const licenseLabel =
+  1152→  1152→      { personal: 'Personal Use Only', commercial: 'Commercial Use (Standard)', plr: 'PLR', mrr: 'MRR' } as Record<string, string>;
+  1153→  1153→
+  1154→  1154→    return (
+  1155→  1155→      <div className="space-y-6">
+  1156→  1156→        <div>
+  1157→  1157→          <h3 className="text-xl font-semibold text-foreground mb-1">Review Your Listing</h3>
+  1158→  1158→          <p className="text-sm text-muted-foreground">Double-check everything before submitting.</p>
+  1159→  1159→        </div>
+  1160→  1160→
+  1161→  1161→        <Card>
+  1162→  1162→          <CardContent className="p-6 space-y-5">
+  1163→  1163→            {/* Category & Type */}
+  1164→  1164→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1165→  1165→              <div>
+  1166→  1166→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Category</p>
+  1167→  1167→                <p className="text-sm font-medium text-foreground">{categoryName}</p>
+  1168→  1168→              </div>
+  1169→  1169→              <div>
+  1170→  1170→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Listing Type</p>
+  1171→  1171→                <p className="text-sm font-medium text-foreground">
+  1172→  1172→                  {listingType === 'single' ? 'Single Digital Asset' : 'Digital Bundle / Vault'}
+  1173→  1173→                </p>
+  1174→  1174→              </div>
+  1175→  1175→              <div>
+  1176→  1176→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">License</p>
+  1177→  1177→                <p className="text-sm font-medium text-foreground">{licenseLabel[licenseType] || licenseType}</p>
+  1178→  1178→              </div>
+  1179→  1179→              <div>
+  1180→  1180→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Tags</p>
+  1181→  1181→                <div className="flex flex-wrap gap-1">
+  1182→  1182→                  {selectedTags.map((tag) => (
+  1183→  1183→                    <Badge key={tag} variant="outline" className="text-xs">
+  1184→  1184→                      {tag}
+  1185→  1185→                    </Badge>
+  1186→  1186→                  ))}
+  1187→  1187→                  {selectedTags.length === 0 && <span className="text-xs text-muted-foreground">None</span>}
+  1188→  1188→                </div>
+  1189→  1189→              </div>
+  1190→  1190→            </div>
+  1191→  1191→
+  1192→  1192→            <div className="border-t" />
+  1193→  1193→
+  1194→  1194→            {/* Title & Description */}
+  1195→  1195→            <div>
+  1196→  1196→              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Title</p>
+  1197→  1197→              <p className="text-sm font-semibold text-foreground">{formTitle}</p>
+  1198→  1198→            </div>
+  1199→  1199→            <div>
+  1200→  1200→              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Description</p>
+  1201→  1201→              <p className="text-sm text-muted-foreground line-clamp-3 whitespace-pre-wrap">{formDescription}</p>
+  1202→  1202→            </div>
+  1203→  1203→
+  1204→  1204→            <div className="border-t" />
+  1205→  1205→
+  1206→  1206→            {/* Pricing */}
+  1207→  1207→            <div>
+  1208→  1208→              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Pricing</p>
+  1209→  1209→              {packageMode === 'flat' ? (
+  1210→  1210→                <p className="text-lg font-bold text-filxel-primary">
+  1211→  1211→                  ${parseFloat(flatPrice || '0').toFixed(2)}
+  1212→  1212→                </p>
+  1213→  1213→              ) : (
+  1214→  1214→                <div className="grid grid-cols-3 gap-3">
+  1215→  1215→                  {tierNames.map((name, i) => (
+  1216→  1216→                    <div key={i} className={
+  1217→  1217→                      'text-center p-3 rounded-lg border ' +
+  1218→  1218→                      (i === 1 ? 'border-filxel-primary/30 bg-filxel-primary/5' : 'border-border')
+  1219→  1219→                    }>
+  1220→  1220→                      <p className="text-xs text-muted-foreground mb-1">{name}</p>
+  1221→  1221→                      <p className="text-sm font-bold text-foreground">${parseFloat(tierPrices[i] || '0').toFixed(2)}</p>
+  1222→  1222→                    </div>
+  1223→  1223→                  ))}
+  1224→  1224→                </div>
+  1225→  1225→              )}
+  1226→  1226→            </div>
+  1227→  1227→
+  1228→  1228→            <div className="border-t" />
+  1229→  1229→
+  1230→  1230→            {/* File Formats & Media */}
+  1231→  1231→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  1232→  1232→              <div>
+  1233→  1233→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">File Formats</p>
+  1234→  1234→                <div className="flex flex-wrap gap-1">
+  1235→  1235→                  {fileFormats.map((f) => (
+  1236→  1236→                    <Badge key={f} variant="outline" className="text-xs">
+  1237→  1237→                      {f}
+  1238→  1238→                    </Badge>
+  1239→  1239→                  ))}
+  1240→  1240→                  {fileFormats.length === 0 && <span className="text-xs text-muted-foreground">None selected</span>}
+  1241→  1241→                </div>
+  1242→  1242→              </div>
+  1243→  1243→              <div>
+  1244→  1244→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Gallery Images</p>
+  1245→  1245→                <p className="text-sm text-foreground">{galleryImages.length} image{galleryImages.length !== 1 ? 's' : ''}</p>
+  1246→  1246→              </div>
+  1247→  1247→            </div>
+  1248→  1248→
+  1249→  1249→            {deliverableUrl && (
+  1250→  1250→              <div>
+  1251→  1251→                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Deliverable URL</p>
+  1252→  1252→                <p className="text-sm text-muted-foreground truncate max-w-md">{deliverableUrl}</p>
+  1253→  1253→              </div>
+  1254→  1254→            )}
+  1255→  1255→          </CardContent>
+  1256→  1256→        </Card>
+  1257→  1257→
+  1258→  1258→        {/* Actions */}
+  1259→  1259→        <div className="flex flex-col sm:flex-row gap-3">
+  1260→  1260→          <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+  1261→  1261→            <DialogTrigger asChild>
+  1262→  1262→              <Button variant="outline" className="flex-1">
+  1263→  1263→                <Eye className="h-4 w-4 mr-2" />
+  1264→  1264→                Preview Marketplace View
+  1265→  1265→              </Button>
+  1266→  1266→            </DialogTrigger>
+  1267→  1267→            <DialogContent className="sm:max-w-lg">
+  1268→  1268→              <DialogHeader>
+  1269→  1269→                <DialogTitle>Marketplace Preview</DialogTitle>
+  1270→  1270→              </DialogHeader>
+  1271→  1271→              <div className="space-y-4">
+  1272→  1272→                {/* Preview Card */}
+  1273→  1273→                <Card className="overflow-hidden">
+  1274→  1274→                  <div className={
+  1275→  1275→                    'aspect-video bg-gradient-to-br from-filxel-dark to-filxel-primary flex items-center justify-center ' +
+  1276→  1276→                    (galleryImages.length > 0 ? 'relative' : '')
+  1277→  1277→                  }>
+  1278→  1278→                    {galleryImages.length > 0 ? (
+  1279→  1279→                      <img
+  1280→  1280→                        src={galleryImages[0]}
+  1281→  1281→                        alt="Preview"
+  1282→  1282→                        className="w-full h-full object-cover"
+  1283→  1283→                        onError={(e) => {
+  1284→  1284→                          (e.target as HTMLImageElement).style.display = 'none';
+  1285→  1285→                        }}
+  1286→  1286→                      />
+  1287→  1287→                    ) : (
+  1288→  1288→                      <Layers className="h-12 w-12 text-white/30" />
+  1289→  1289→                    )}
+  1290→  1290→                  </div>
+  1291→  1291→                  <CardContent className="p-4 space-y-2">
+  1292→  1292→                    <div className="flex items-center gap-2">
+  1293→  1293→                      <Badge variant="outline" className="text-xs">{categoryName}</Badge>
+  1294→  1294→                      <Badge variant="outline" className="text-xs">
+  1295→  1295→                        {listingType === 'single' ? 'Single' : 'Bundle'}
+  1296→  1296→                      </Badge>
+  1297→  1297→                    </div>
+  1298→  1298→                    <h4 className="font-semibold text-sm">{formTitle || 'Untitled Product'}</h4>
+  1299→  1299→                    <p className="text-xs text-muted-foreground line-clamp-2">{formDescription || 'No description'}</p>
+  1300→  1300→                    <div className="flex items-center justify-between pt-2">
+  1301→  1301→                      <div className="flex items-center gap-1">
+  1302→  1302→                        <Star className="h-3.5 w-3.5 text-filxel-primary fill-filxel-primary" />
+  1303→  1303→                        <span className="text-xs font-medium">New</span>
+  1304→  1304→                      </div>
+  1305→  1305→                      <span className="text-sm font-bold text-filxel-primary">
+  1306→  1306→                        ${packageMode === 'flat' ? parseFloat(flatPrice || '0').toFixed(2) : `From ${parseFloat(tierPrices[0] || '0').toFixed(2)}`}
+  1307→  1307→                      </span>
+  1308→  1308→                    </div>
+  1309→  1309→                    {packageMode === 'tiered' && (
+  1310→  1310→                      <div className="flex gap-1.5 pt-1">
+  1311→  1311→                        {tierNames.map((name, i) => (
+  1312→  1312→                          <Badge key={i} variant="outline" className="text-[10px]">
+  1313→  1313→                            {name} - ${parseFloat(tierPrices[i] || '0').toFixed(2)}
+  1314→  1314→                          </Badge>
+  1315→  1315→                        ))}
+  1316→  1316→                      </div>
+  1317→  1317→                    )}
+  1318→  1318→                    <div className="flex flex-wrap gap-1 pt-1">
+  1319→  1319→                      {selectedTags.slice(0, 3).map((tag) => (
+  1320→  1320→                        <Badge key={tag} className="bg-filxel-accent/10 text-filxel-primary text-[10px] border-0">
+  1321→  1321→                          {tag}
+  1322→  1322→                        </Badge>
+  1323→  1323→                      ))}
+  1324→  1324→                    </div>
+  1325→  1325→                  </CardContent>
+  1326→  1326→                </Card>
+  1327→  1327→              </div>
+  1328→  1328→            </DialogContent>
+  1329→  1329→          </Dialog>
+  1330→  1330→
+  1331→  1331→          <Button
+  1332→  1332→            onClick={handleSubmit}
+  1333→  1333→            disabled={isSubmitting}
+  1334→  1334→            className="flex-1 bg-filxel-primary hover:bg-filxel-primary/90"
+  1335→  1335→          >
+  1336→  1336→            <ShieldCheck className="h-4 w-4 mr-2" />
+  1337→  1337→            {isSubmitting ? 'Submitting...' : 'Submit Listing for Filxel Review'}
+  1338→  1338→          </Button>
+  1339→  1339→        </div>
+  1340→  1340→      </div>
+  1341→  1341→    );
+  1342→  1342→  };
+  1343→  1343→
+  1344→  1344→  // --- Step renderer ---
+  1345→  1345→  const renderCurrentStep = () => {
+  1346→  1346→    if (showReview) return renderReview();
+  1347→  1347→    switch (currentStep) {
+  1348→  1348→      case 0: return renderStep1();
+  1349→  1349→      case 1: return renderStep2();
+  1350→  1350→      case 2: return renderStep3();
+  1351→  1351→      case 3: return renderStep4();
+  1352→  1352→      default: return null;
+  1353→  1353→    }
+  1354→  1354→  };
+  1355→  1355→
+  1356→  1356→  return (
+  1357→  1357→    <div className="min-h-[80vh]">
+  1358→  1358→      {renderProgressBar()}
+  1359→  1359→
+  1360→  1360→      <div className="max-w-4xl mx-auto px-4 py-8">
+  1361→  1361→        <AnimatePresence mode="wait" custom={direction}>
+  1362→  1362→          <motion.div
+  1363→  1363→            key={showReview ? 'review' : currentStep}
+  1364→  1364→            custom={direction}
+  1365→  1365→            variants={slideVariants}
+  1366→  1366→            initial="enter"
+  1367→  1367→            animate="center"
+  1368→  1368→            exit="exit"
+  1369→  1369→            transition={{ duration: 0.3, ease: 'easeInOut' }}
+  1370→  1370→          >
+  1371→  1371→            {renderCurrentStep()}
+  1372→  1372→          </motion.div>
+  1373→  1373→        </AnimatePresence>
+  1374→  1374→      </div>
+  1375→  1375→    </div>
+  1376→  1376→  );
+  1377→  1377→}
